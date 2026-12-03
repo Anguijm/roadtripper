@@ -156,6 +156,11 @@ Session-start hook (`.claude/hooks/session-start.sh`) surfaces branch, last comm
 `.harness/scripts/install_hooks.sh`, which `npm install` runs via `prepare`.
 Anything placed in `.git/hooks/` is ignored.
 
+- `pre-commit` — the machine's secret scan (`~/.config/git/hooks/pre-commit`,
+  ops, 2026-12-04): refuses a commit whose staged lines hold a key or token
+  pattern. Without the script (CI, another machine) it does nothing; CI's
+  gitleaks job runs either way. A real false alarm: `--no-verify` once, with
+  the reason in the message.
 - `pre-push` — Gate 1: blocks pushes to main, runs lint/type-check/tests, and
   requires `.harness/active_plan.md` to name the branch and carry `Cost:` and
   `Weakest part:` lines. `SKIP_GATE1=1` bypasses it loudly.

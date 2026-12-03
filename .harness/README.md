@@ -48,7 +48,9 @@ python3 .harness/scripts/council.py -h    # → help text, no import errors
 │   ├── requirements.txt     # Python deps for council.py
 │   └── security_checklist.md# authoritative non-negotiables (loaded by council)
 ├── hooks/
-│   └── post-commit          # auto-updates session_state.json + yolo_log.jsonl
+│   ├── post-commit          # auto-updates session_state.json + yolo_log.jsonl
+│   ├── pre-commit           # the machine's secret scan, ~/.config/git/hooks/pre-commit, when present
+│   └── pre-push             # Gate 1: lint, type-check, tests, active_plan.md
 ├── memory/                  # session snapshots + decision history
 │   └── decisions/           # session-N-council-review.md per-session records
 ├── session_state.json       # current state (active plan, focus, last council, last commit)

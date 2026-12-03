@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Pre-commit: the machine's secret scan (ops, 2026-12-04; John chose to add it here the same day).
+#
+# This repo sets its own core.hooksPath (.harness/hooks), which wins over the global
+# ~/.config/git/hooks, so the global scan never ran here and a key reached only CI's
+# gitleaks job, after the push had already made it public. This calls the same script.
+#
+# On a machine without it (CI, a fresh clone elsewhere) there is nothing to call, so the
+# commit goes on; CI's secret-scan job still runs on every push.
+# A real false alarm (a test fixture): commit that once with --no-verify and say why.
+scan="$HOME/.config/git/hooks/pre-commit"
+[ -x "$scan" ] || exit 0
+exec "$scan" "$@"
