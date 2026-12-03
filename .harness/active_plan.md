@@ -34,6 +34,15 @@ A file holding an AWS-style test key pattern, staged and committed:
   through.
 A clean commit with the hook: goes through.
 
+Results (2026-12-04, clone of e9b51a0):
+- with the hook: exit 1, "a key or token pattern is in the staged changes
+  of: fake-with-hook.txt".
+- HOME without the script: exit 0.
+- a clean commit: exit 0.
+- mutation, the hook moved away: exit 0, so the hook is what refuses it.
+  Restored by reset, `cmp` same.
+- The commit of this branch itself ran through the hook and passed.
+
 ## No critic, no live run
 
 No screen and no server action changes, so gates 3 and 4 do not apply. The
