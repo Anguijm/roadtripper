@@ -4,67 +4,53 @@
 
 # Active plan — roadtripper
 
-Branch: feat/miles-us-km-abroad
+Branch: chore/pre-commit-secret-scan
 
 ## Ship rule (written before the work)
 
-`gauntlet/specs/U54-miles-us-km-abroad.md`. John chose (2026-11-15) "Miles
-in the US, km abroad" after the U53 critic's note. Every distance the web
-app shows reads miles from a US start and km from anywhere else; no figure
-on a US trip moves; the car API keeps km.
+Ops made a pre-commit secret scan global on 2026-12-04
+(`~/.config/git/hooks/pre-commit`). This repo's own `core.hooksPath`
+(`.harness/hooks`) wins over the global one, so the scan never ran here and
+the only secret check was CI's gitleaks job, after the push. John chose
+(2026-12-04, menu) "Add it". Ship when a commit holding a key pattern is
+refused here, a clean commit still goes through, and a machine without the
+script (CI) commits as before.
 
 ## Done
 
-- `src/lib/plan/units.ts` (`unitFor`, `inUnit`, `distanceWords`,
-  `KM_PER_MILE` = 1.60934, the divisor the app always used).
-- `unitAt(point)` in src/lib/today/plan.ts: the nearest atlas town within
-  650 km decides.
-- /today: the distance line and the far notice ("about 400 miles").
-- /plan: `distanceUnit` prop on PlanWorkspace (from `unitAt(origin)` in the
-  page); `formatDistance`, `roadsideAlongText` and `RoadsideCard` take it.
-- Figures keeps "800 km" on one line like "497 mi".
+- `.harness/hooks/pre-commit`: calls the machine's script when it exists and
+  is executable, else exits 0. It `exec`s, so the script's exit code is the
+  hook's. The script's own tail runs `.git/hooks/pre-commit`, which does not
+  exist here, so there is no loop.
+- `.harness/scripts/install_hooks.sh` makes it executable with the others.
+- `CLAUDE.md` (Hooks) and `.harness/README.md` (the tree) list it.
 
-## Mutation proofs
+## Proofs (in a throwaway clone in the scratchpad, never the shared checkout)
 
-Ten, each red, restored and `cmp` clean: always miles; unknown read as km;
-/today always km; formatDistance ignoring the unit; the sheet's total, the
-card and the Along the way list each without the unit; unitAt snapping only
-40 km; Figures without km (survived at first; a Figures test was added and
-it went red); "1 miles".
+A file holding an AWS-style test key pattern, staged and committed:
+- with the hook: refused, exit 1, the file named.
+- mutation, the hook removed (the old state): the same commit goes through.
+- with the hook and HOME pointed at an empty directory (as on CI): goes
+  through.
+A clean commit with the hook: goes through.
 
-## Critic
+Results (2026-12-04, clone of e9b51a0):
+- with the hook: exit 1, "a key or token pattern is in the staged changes
+  of: fake-with-hook.txt".
+- HOME without the script: exit 0.
+- a clean commit: exit 0.
+- mutation, the hook moved away: exit 0, so the hook is what refuses it.
+  Restored by reset, `cmp` same.
+- The commit of this branch itself ran through the hook and passed.
 
-Round 1 (fresh, blind; /today US and Canada, /plan Toronto to Montreal):
-not approved, and not for the units, which it read as consistent on all
-four screens. Its largest failure, rule 5, was older than this change: the
-sheet's title said "Nothing fits today; drive on to Montreal" over "Two
-days, with a night near Massena". Fixed here: with nothing to name, the
-title says where that day ends ("Nothing fits today; the day ends near
-Massena", "... ends on the road"), and "drive on to" only when the day
-reaches the end (`fitsTodayLine` takes the day; four mutation proofs red).
-An older test had pinned the contradiction ("drive on to Austin" over "Two
-days, with a night on the road") and now pins the fix.
-Its minor notes: "past Toronto" on every place 292 to 401 km out (rule 4,
-older than this change; on the backlog as a later component); the mono
-"h"/"min" (every drive time since U2).
-Round 2 (a new critic, the reshot sheet): not approved, rule 5 again and
-again older than this change: "Nothing fits today" stood over "Along the
-way: 15 places" listed under Day 1. "Nothing" meant no town. Fixed: "No
-town fits today; the day ends near Massena", and "No town fits today;
-drive on to Austin" (two mutation proofs red). Minor notes: the mono
-"h"/"min" (since U2); the night "near Massena", a New York town across the
-river on a Toronto to Montreal trip, because the day-end names come from
-the US places list only (on the backlog); "past Toronto" (already there).
-Round 3 (a new critic): approved. Minor notes: "h"/"min" in the mono
-face on /today (the third critic to say so; real, since /plan sets only
-the digits in mono through Figures and /today wraps the whole time in one
-`num` span; on the backlog as U55); "past Toronto" (on the backlog); "No
-town fits today" over 15 places, which it says nothing on the screen
-contradicts.
+## No critic, no live run
 
-Cost: one Routes API call for the /plan screenshot (Toronto to Montreal,
-on the dev server). Nothing else paid.
+No screen and no server action changes, so gates 3 and 4 do not apply. The
+proofs above are the live check: they are real commits run through the hook.
 
-Weakest part: the /plan page's own line, `distanceUnit={unitAt(origin)}`,
-has no test (the page calls the Routes API); `unitAt` is tested, and the
-Toronto shot and a production check cover the wiring.
+Cost: none. No Routes API call, no paid service.
+
+Weakest part: the hook depends on a script outside the repository, so no test
+in the suite can cover it and CI cannot run it; if ops moves or renames the
+script, this hook skips silently and the commit goes on unscanned. CI's
+gitleaks job is the backstop.
