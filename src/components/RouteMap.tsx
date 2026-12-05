@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { nameWithJapanese } from "@/lib/plan/words";
 import { placeLabels, TOWN_LABEL_DY, type LabelPlacement } from "@/lib/map/labels";
 import type { NightMark } from "@/lib/plan/days";
 import { isOvernightStop } from "@/lib/plan/visits";
@@ -31,6 +32,8 @@ export interface TripStopMarker {
 export interface RoadsideMapMarker {
   id: string;
   name: string;
+  /** The Japanese beside it, for a stop in Japan (U56); the pin's title carries both. */
+  nameJa?: string | null;
   lat: number;
   lng: number;
   /** The model's probability that a road-tripper would stop; the zoom rule keys on it. */
@@ -1084,7 +1087,7 @@ function PolylineRenderer({
     const selectedAtBuild = selectedRoadsideRef.current;
     const markers = roadsideStops.map((s) => {
       const active = s.id === selectedAtBuild;
-      const marker = new google.maps.Marker({ position: { lat: s.lat, lng: s.lng }, map, title: s.name, zIndex: active ? 1600 : 1500, icon: active ? roadsideMarkerIcon(true) : icon, visible: false });
+      const marker = new google.maps.Marker({ position: { lat: s.lat, lng: s.lng }, map, title: nameWithJapanese(s.name, s.nameJa), zIndex: active ? 1600 : 1500, icon: active ? roadsideMarkerIcon(true) : icon, visible: false });
       // Delegate through the ref so the handler is never stale on prop change.
       marker.addListener("click", () => onRoadsideClickRef.current?.(s.id));
       return marker;

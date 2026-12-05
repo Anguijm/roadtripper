@@ -163,7 +163,7 @@ export function closeRoadsideStores(): void {
   handles.clear();
 }
 
-type Row = { id: string; name: string; lat: number; lng: number; kind: string; p: number; short: string | null; extract: string | null; detail: string | null; url: string | null };
+type Row = { id: string; name: string; name_ja: string | null; lat: number; lng: number; kind: string; p: number; short: string | null; extract: string | null; detail: string | null; url: string | null };
 
 
 /**
@@ -212,6 +212,21 @@ function hasTagTable(db: Database.Database): boolean {
   tagTableSeen.set(db, found);
   if (!found) console.info("[roadside] store has no roadside_tag table; stops will carry no tag scores");
   return found;
+}
+
+/**
+ * Whether `roadside_stop` has the `name_ja` column (U56), remembered per
+ * handle as `hasTagTable` is. The store live before U56 has none, and a
+ * SELECT naming it would fail every read; then every stop's `nameJa` is null.
+ */
+const nameJaSeen = new WeakMap<Database.Database, boolean>();
+function nameJaColumn(db: Database.Database): string {
+  let has = nameJaSeen.get(db);
+  if (has === undefined) {
+    has = (db.prepare("PRAGMA table_info(roadside_stop)").all() as Array<{ name: string }>).some((c) => c.name === "name_ja");
+    nameJaSeen.set(db, has);
+  }
+  return has ? "name_ja" : "NULL AS name_ja";
 }
 
 /** The eighteen tags as a set, so an unknown row from the table is dropped rather than typed away. */
@@ -297,7 +312,7 @@ export function survivorsAlongRoute(db: Database.Database, route: LatLng[], thre
   if (route.length < 2) return [];
   const tiles = corridorTiles(route, { bufferKm });
   const q = db.prepare(`
-    SELECT id, name, lat, lng, kind, p, short, extract, detail, url FROM roadside_stop
+    SELECT id, name, ${nameJaColumn(db)}, lat, lng, kind, p, short, extract, detail, url FROM roadside_stop
     WHERE p >= ? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`);
   const byId = new Map<string, RoadsideSurvivor>();
   for (const t of tiles) {
@@ -324,7 +339,7 @@ export function survivorsAlongRoute(db: Database.Database, route: LatLng[], thre
  */
 function survivorFromRow(r: Row): RoadsideSurvivor | null {
   const about = r.extract?.trim() || r.short?.trim() || readableDetail(r.detail);
-  const parsed = RoadsideSurvivorSchema.safeParse({ id: r.id, name: r.name, lat: r.lat, lng: r.lng, kind: r.kind, p: r.p, about, url: r.url });
+  const parsed = RoadsideSurvivorSchema.safeParse({ id: r.id, name: r.name, nameJa: r.name_ja ?? null, lat: r.lat, lng: r.lng, kind: r.kind, p: r.p, about, url: r.url });
   return parsed.success ? parsed.data : null;
 }
 
@@ -338,7 +353,7 @@ export function survivorsInCone(db: Database.Database, from: LatLng, to: LatLng,
   const box = coneBox(from, to, reachKm);
   if (!box) return [];
   const q = db.prepare(`
-    SELECT id, name, lat, lng, kind, p, short, extract, detail, url FROM roadside_stop
+    SELECT id, name, ${nameJaColumn(db)}, lat, lng, kind, p, short, extract, detail, url FROM roadside_stop
     WHERE p >= ? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`);
   const out: RoadsideMarker[] = [];
   for (const r of q.all(threshold, box.minLat, box.maxLat, box.minLng, box.maxLng) as Row[]) {
