@@ -2,6 +2,12 @@
  * Build the nationwide roadside store from an extract (the step after 22).
  *
  *   bun scripts/roadside-store.ts --from=data/osm/us-roadside.ndjson --db=data/roadside.sqlite
+ *   bun scripts/roadside-store.ts --from=data/osm/japan-roadside.ndjson --region=jp
+ *
+ * `--region` (default `us`) says which part of the store this extract is
+ * (src/lib/roadside/regions.ts, U56): only stops inside it are kept, and
+ * only unseen stops inside it are removed, so one region's build never
+ * deletes another's stops.
  *
  * Reads the extractor's output (one OSM element per line) through the one
  * parser, `fromOsmElement`, and writes every stop it makes into SQLite:
@@ -16,11 +22,14 @@ import { createInterface } from "node:readline";
 import Database from "better-sqlite3";
 import { fromOsmElement, type OsmElement, type RoadsideStop } from "../src/lib/roadside/record";
 import { storeWriter } from "../src/lib/roadside/store-write";
+import { inRegion, regionWhere, storeRegionFrom } from "../src/lib/roadside/regions";
 
 const args = new Map(process.argv.slice(2).filter((a) => a.startsWith("--")).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? "true"]; }));
 const from = args.get("from");
 const dbPath = args.get("db") ?? "data/roadside.sqlite";
 if (!from || !existsSync(from)) throw new Error("--from=<ndjson from scripts/osm/extract-roadside.py> is required");
+const region = storeRegionFrom(args.get("region") ?? "us");
+if (!region) throw new Error(`--region must be us or jp, not ${args.get("region")}`);
 
 const db = new Database(dbPath);
 db.pragma("journal_mode = WAL");
@@ -41,13 +50,15 @@ const writer = storeWriter(db);
 // gets no floor, so the very first build of a small test extract goes
 // through. A rebuild of the same country writes about the same count; an
 // empty or truncated extract writes far fewer and must not delete the rest.
-const existing = (db.prepare("SELECT COUNT(*) AS n FROM roadside_stop").get() as { n: number }).n;
+// Counted inside this run's region only: a first Japan build into a store
+// of 328,000 US stops has nothing of its own to remove, so no floor.
+const existing = (db.prepare(`SELECT COUNT(*) AS n FROM roadside_stop WHERE ${regionWhere(region)}`).get() as { n: number }).n;
 const removalFloor = existing === 0 ? 0 : Math.max(10, Math.floor(existing / 2));
 
 // `bad` is a line that is not JSON; `notAStop` is an element the parser
 // refused (no name, no position, none of our kinds), which is expected of
 // the extractor's loose superset and is reported, not counted as broken.
-let read = 0, kept = 0, bad = 0, notAStop = 0, threw = 0;
+let read = 0, kept = 0, bad = 0, notAStop = 0, threw = 0, outside = 0;
 let batch: RoadsideStop[] = [];
 const rl = createInterface({ input: createReadStream(from, { encoding: "utf8" }), crlfDelay: Infinity });
 for await (const line of rl) {
@@ -69,6 +80,9 @@ for await (const line of rl) {
     stop = null;
   }
   if (!stop) { notAStop++; continue; }
+  // An extract's edges reach past its region (Geofabrik cuts by polygon);
+  // a stop outside would sit where the other region's build removes it.
+  if (!inRegion(region, stop.lat, stop.lng)) { outside++; continue; }
   kept++;
   batch.push(stop);
   // One transaction per 10,000 rows: SQLite's cost is per transaction, not
@@ -77,7 +91,7 @@ for await (const line of rl) {
   if (batch.length >= 10_000) { writer.write(batch); batch = []; process.stdout.write(`\r  ${read.toLocaleString()} read, ${kept.toLocaleString()} stops   `); }
 }
 if (batch.length) writer.write(batch);
-const removed = writer.removeUnseen(removalFloor);
+const removed = writer.removeUnseen(removalFloor, region);
 process.stdout.write("\n");
 // ANALYZE after the load so the planner knows the (lat, lng) index is
 // selective; without it, a range query on a fresh table may scan.
@@ -92,12 +106,15 @@ db.exec("VACUUM");
 // needs to create a -shm file to open it.
 db.pragma("wal_checkpoint(TRUNCATE)");
 const setMeta = db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)");
-setMeta.run("builtAt", new Date().toISOString());
-setMeta.run("source", from);
-setMeta.run("stops", String(kept));
+// The US keys keep their old names, so nothing that reads them changes;
+// another region's carry its suffix ("stops:jp").
+const metaKey = (k: string) => (region === "us" ? k : `${k}:${region}`);
+setMeta.run(metaKey("builtAt"), new Date().toISOString());
+setMeta.run(metaKey("source"), from);
+setMeta.run(metaKey("stops"), String(kept));
 const byKind = db.prepare("SELECT kind, COUNT(*) AS n FROM roadside_stop GROUP BY kind ORDER BY n DESC").all() as Array<{ kind: string; n: number }>;
 const scoredKept = (db.prepare("SELECT COUNT(*) AS n FROM roadside_stop WHERE p IS NOT NULL").get() as { n: number }).n;
-console.log(`${dbPath}: ${read.toLocaleString()} elements read, ${bad} not JSON, ${notAStop.toLocaleString()} not a stop (${threw} of them threw in the parser), ${kept.toLocaleString()} stops written, ${removed.toLocaleString()} removed, ${scoredKept.toLocaleString()} scores kept; by kind: ${byKind.map((r) => `${r.kind} ${r.n.toLocaleString()}`).join(", ")}`);
+console.log(`${dbPath}: ${read.toLocaleString()} elements read, ${bad} not JSON, ${notAStop.toLocaleString()} not a stop (${threw} of them threw in the parser), ${kept.toLocaleString()} stops written (region ${region}, ${outside.toLocaleString()} outside it skipped), ${removed.toLocaleString()} removed, ${scoredKept.toLocaleString()} scores kept; by kind: ${byKind.map((r) => `${r.kind} ${r.n.toLocaleString()}`).join(", ")}`);
 const withWd = (db.prepare("SELECT COUNT(*) AS n FROM roadside_stop WHERE wikidata IS NOT NULL").get() as { n: number }).n;
 const withWp = (db.prepare("SELECT COUNT(*) AS n FROM roadside_stop WHERE wikipedia IS NOT NULL").get() as { n: number }).n;
 console.log(`  ${withWd.toLocaleString()} with a Wikidata id, ${withWp.toLocaleString()} with a Wikipedia tag`);

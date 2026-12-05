@@ -14,6 +14,19 @@ code: gitignored, 58 MB, rebuilt from the steps below.
 5. `bun run roadside:describe` (hours at polite pace; resumable; rerun after a crash).
 6. In jev-lab: `.venv/bin/python bench/roadside_store_score.py --dry-run`, then without the flag (about six dollars, capped at ten from the ledger; resumable).
 
+**Japan (U56, 2026-12-05).** The same steps with Geofabrik's
+`asia/japan-latest.osm.pbf` (2.59 GB): the extract writes
+`data/osm/japan-roadside.ndjson` (2 min 24 s, 3.0 GB peak on the MS-S1,
+under a 12 GB memory scope), and step 4 takes `--region=jp`. Every build
+declares its region (`src/lib/roadside/regions.ts`; the US is the default,
+`--region=us`): it keeps only stops inside the region and removes only that
+region's unseen stops, so building Japan cannot delete a US stop. Japan's
+meta keys carry `:jp` (`stops:jp`). The first Japan build wrote 123,312
+stops, including 1,063 michi-no-eki, 992 service areas, 2,778 onsen, 7,269
+temples and 5,034 shrines. Step 6 for Japan is a local model, not Jev
+(John's choice, 2026-12-05: Jev's scripts and key are on the laptop); see
+`gauntlet/specs/U56-japan.md`.
+
 ## Deploy
 
 The site is Firebase App Hosting, built from `main` on every push, and the store is

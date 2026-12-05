@@ -12,11 +12,13 @@
 
 import type Database from "better-sqlite3";
 import type { RoadsideStop } from "./record";
+import { regionWhere, type StoreRegion } from "./regions";
 
 export const STORE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS roadside_stop (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
+    name_ja TEXT,
     lat REAL NOT NULL,
     lng REAL NOT NULL,
     kind TEXT NOT NULL,
@@ -44,10 +46,10 @@ export const STORE_SCHEMA = `
 // were never asked. The lines from the encyclopedias key only on the links
 // they came from. All of this is pinned in __tests__/store-write.test.ts.
 const UPSERT = `
-  INSERT INTO roadside_stop (id, name, lat, lng, kind, detail, wikidata, wikipedia)
-  VALUES (@id, @name, @lat, @lng, @kind, @detail, @wikidata, @wikipedia)
+  INSERT INTO roadside_stop (id, name, name_ja, lat, lng, kind, detail, wikidata, wikipedia)
+  VALUES (@id, @name, @nameJa, @lat, @lng, @kind, @detail, @wikidata, @wikipedia)
   ON CONFLICT(id) DO UPDATE SET
-    name = excluded.name, lat = excluded.lat, lng = excluded.lng, kind = excluded.kind,
+    name = excluded.name, name_ja = excluded.name_ja, lat = excluded.lat, lng = excluded.lng, kind = excluded.kind,
     detail = excluded.detail, wikidata = excluded.wikidata, wikipedia = excluded.wikipedia,
     p = CASE WHEN roadside_stop.name = excluded.name AND roadside_stop.kind = excluded.kind
               AND coalesce(roadside_stop.detail, '') = coalesce(excluded.detail, '')
@@ -77,9 +79,10 @@ export interface StoreWriter {
    * Remove every stop not written during this run and return how many.
    * Refuses, throwing, when fewer than `minSeen` ids were written: an
    * empty or truncated extract must not wipe the store, and the caller
-   * says what "too few" is (the builder uses half the rows already there).
+   * says what "too few" is (the builder uses half the rows already there
+   * in its region). Only stops inside `region` are touched (U56).
    */
-  removeUnseen(minSeen: number): number;
+  removeUnseen(minSeen: number, region: StoreRegion): number;
 }
 
 /**
@@ -88,12 +91,17 @@ export interface StoreWriter {
  */
 export function storeWriter(db: Database.Database): StoreWriter {
   db.exec(STORE_SCHEMA);
+  // A store built before U56 has no `name_ja`; CREATE TABLE IF NOT EXISTS
+  // leaves an old table as it is, so the column is added here. Nullable,
+  // so every old row reads as "no Japanese name", which is true of it.
+  const columns = (db.prepare("PRAGMA table_info(roadside_stop)").all() as Array<{ name: string }>).map((c) => c.name);
+  if (!columns.includes("name_ja")) db.exec("ALTER TABLE roadside_stop ADD COLUMN name_ja TEXT");
   db.exec("CREATE TEMP TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY); DELETE FROM seen");
   const upsert = db.prepare(UPSERT);
   const see = db.prepare("INSERT OR IGNORE INTO seen (id) VALUES (?)");
   const writeMany = db.transaction((stops: readonly RoadsideStop[]) => {
     for (const s of stops) {
-      upsert.run({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, kind: s.kind, detail: s.detail, wikidata: s.wikidata, wikipedia: s.wikipedia });
+      upsert.run({ id: s.id, name: s.name, nameJa: s.nameJa, lat: s.lat, lng: s.lng, kind: s.kind, detail: s.detail, wikidata: s.wikidata, wikipedia: s.wikipedia });
       see.run(s.id);
     }
   });
@@ -101,10 +109,10 @@ export function storeWriter(db: Database.Database): StoreWriter {
   return {
     write: (stops) => writeMany(stops),
     seen,
-    removeUnseen: (minSeen) => {
+    removeUnseen: (minSeen, region) => {
       const n = seen();
       if (n < minSeen) throw new Error(`refusing to remove unseen stops: only ${n.toLocaleString()} written this run, under the floor of ${minSeen.toLocaleString()}; is the extract empty or truncated?`);
-      return db.prepare("DELETE FROM roadside_stop WHERE id NOT IN (SELECT id FROM seen)").run().changes;
+      return db.prepare(`DELETE FROM roadside_stop WHERE id NOT IN (SELECT id FROM seen) AND ${regionWhere(region)}`).run().changes;
     },
   };
 }

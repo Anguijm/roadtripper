@@ -54,7 +54,7 @@ console.log(`${remaining().toLocaleString()} stops to describe`);
 while (done < limit) {
   const rows = next.all(Math.min(CHUNK, limit - done)) as Row[];
   if (rows.length === 0) break;
-  const stops: RoadsideStop[] = rows.map((r) => ({ ...r, source: "osm", reason: null }));
+  const stops: RoadsideStop[] = rows.map((r) => ({ ...r, nameJa: null, source: "osm", reason: null }));
   const t0 = Date.now();
   // A chunk that fails after the client's own retry is tried again after a
   // longer pause, five times, then the run stops with the rows still

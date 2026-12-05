@@ -93,6 +93,7 @@ export const ROADSIDE_KIND_WORDS: Record<RoadsideKind, string> = {
   attraction: "attraction", museum: "museum", viewpoint: "viewpoint", artwork: "artwork", theme_park: "theme park", zoo: "zoo",
   historic: "historic place", lighthouse: "lighthouse", tower: "tower", waterfall: "waterfall", arch: "arch", cave: "cave", park: "park",
   notable: "well-known place", other: "place",
+  roadside_station: "roadside station", service_area: "service area", onsen: "onsen", shrine: "shrine", temple: "temple",
 };
 
 /** A roadside kind as a capitalised word, the car's form ("Museum", "Historic place"). */

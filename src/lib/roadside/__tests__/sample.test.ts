@@ -3,7 +3,7 @@ import { labelSample } from "../sample";
 import type { RoadsideStop, RoadsideKind } from "../record";
 
 const stop = (i: number, kind: RoadsideKind): RoadsideStop => ({
-  id: `osm:node:${i}`, name: `Stop ${i}`, lat: 35 + i / 1000, lng: -101 - i / 1000, kind, source: "osm",
+  id: `osm:node:${i}`, name: `Stop ${i}`, nameJa: null, lat: 35 + i / 1000, lng: -101 - i / 1000, kind, source: "osm",
   reason: null, detail: null, wikidata: null, wikipedia: null,
 });
 

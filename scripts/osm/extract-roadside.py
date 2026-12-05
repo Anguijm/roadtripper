@@ -81,6 +81,17 @@ def candidate(tags) -> bool:
         return True
     if "wikidata" in tags:
         return True
+    # Japan (U56): roadside stations (道の駅) and expressway service and
+    # parking areas are `highway=services` or `highway=rest_area`; onsen are
+    # `amenity=public_bath`; a shrine or temple without a Wikidata link can
+    # still be a heritage site. A loose superset again: `kindFromTags` keeps
+    # only those with a Japanese name, so a US rest area is never a stop.
+    if tags.get("highway") in ("services", "rest_area"):
+        return True
+    if tags.get("amenity") == "public_bath":
+        return True
+    if tags.get("amenity") == "place_of_worship" and "heritage" in tags:
+        return True
     return False
 
 
