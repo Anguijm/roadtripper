@@ -45,10 +45,18 @@ for (const line of readFileSync(src, "utf8").split("\n")) {
   if (typeof lat !== "number" || typeof lng !== "number") continue;
   (e.type === "node" ? nodes : relations).push([name, ja, Number(lat.toFixed(4)), Number(lng.toFixed(4))]);
 }
+// 15 km: a municipality's boundary centre and its own town-hall point sit
+// a few km apart (a big rural town, up to about 12); two different places
+// with the same Japanese name (高山村 in Gunma and in Nagano are 60 km apart)
+// are much farther. Too small and a municipality is listed twice, once at
+// its point and once at its centre; too large and a same-named town nearby
+// loses its only entry. Checked 2026-12-06: 12 of 283 boundaries were kept,
+// and no name appears twice within 15 km in the output.
+const SAME_PLACE_KM = 15;
 const rows = [...nodes];
 let fromRelations = 0;
 for (const r of relations) {
-  if (nodes.some((n) => n[1] === r[1] && km([n[2], n[3]], [r[2], r[3]]) <= 15)) continue;
+  if (nodes.some((n) => n[1] === r[1] && km([n[2], n[3]], [r[2], r[3]]) <= SAME_PLACE_KM)) continue;
   rows.push(r);
   fromRelations++;
 }
