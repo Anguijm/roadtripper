@@ -23,9 +23,31 @@ declares its region (`src/lib/roadside/regions.ts`; the US is the default,
 region's unseen stops, so building Japan cannot delete a US stop. Japan's
 meta keys carry `:jp` (`stops:jp`). The first Japan build wrote 123,312
 stops, including 1,063 michi-no-eki, 992 service areas, 2,778 onsen, 7,269
-temples and 5,034 shrines. Step 6 for Japan is a local model, not Jev
-(John's choice, 2026-12-05: Jev's scripts and key are on the laptop); see
-`gauntlet/specs/U56-japan.md`.
+temples and 5,034 shrines. Step 6 for Japan is Jev again, through a scorer rebuilt here
+(`scripts/jev/score_roadside.py`), because September's scripts are only on the
+laptop (John's choice, 2026-12-06, after a local 4B model agreed with Jev only
+58 to 61% of the time on balanced pairs, where the simplest guess gets 50%):
+
+- `check --ids <calibration.json>` scores US stops Jev already scored, writing
+  nothing. The rebuilt question agreed with September's 60% of the time (AUC
+  0.64): the exact wording is in the laptop's script.
+- `score --region jp` asks one yes/no a stop; `tags --region jp` asks the
+  eighteen questions of `data/tag-questions.json` of every stop at or above
+  the 0.45 line. Both resume where they stopped.
+- **Japan's line.** A blind review of 120 central Honshu stops (2026-12-06)
+  found Jev ranked them well (AUC 0.889 against the reviewer) but its raw 0.45
+  passed 31% at 35% precision; raw 0.51 gave 74% precision, 60% recall and
+  about 9.7% of Japan passing (the US: 8.5%). So a Japanese stop's `p` is
+  Jev's answer minus 0.06, which puts raw 0.51 on the map's one line, and
+  `p_raw` keeps the answer itself so the line can move without paying again.
+  The store's meta `p_offset:jp` records the shift; the scorer refuses to
+  mix two. US rows have no `p_raw` and no shift.
+- The key is read by path (`--env-file`, default `~/fantasy/research/.env`),
+  never printed. Spend is counted in `data/jev/spend.jsonl` (git-ignored); the
+  cap is $3.00 in all (ops' terms, from John's "about $2 to $3").
+- The build refuses Japanese institutions, routes and everyday commerce on
+  Wikidata by rule (record.ts): of the US's equivalents the model passed
+  almost none, and the review called every one "never a stop".
 
 ## Deploy
 
