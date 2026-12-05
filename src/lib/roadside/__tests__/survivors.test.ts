@@ -3,7 +3,7 @@ import { buildSurvivors, aboutFor, MAP_THRESHOLD, SurvivorsFileSchema, RoadsideS
 import type { RoadsideStop } from "../record";
 
 const stop = (i: number, extra: Partial<RoadsideStop> = {}): RoadsideStop => ({
-  id: `osm:node:${i}`, name: `Stop ${i}`, lat: 35, lng: -101, kind: "attraction", source: "osm",
+  id: `osm:node:${i}`, name: `Stop ${i}`, nameJa: null, lat: 35, lng: -101, kind: "attraction", source: "osm",
   reason: null, detail: null, wikidata: null, wikipedia: null, ...extra,
 });
 

@@ -15,7 +15,7 @@ describe("the roadside record", () => {
   it("needs only a name, a position and a kind; no city, no neighbourhood", () => {
     const s = fromOsmElement(cadillac);
     expect(s).toEqual({
-      id: "osm:way:42", name: "Cadillac Ranch", lat: 35.1872, lng: -101.9871, kind: "attraction", source: "osm",
+      id: "osm:way:42", name: "Cadillac Ranch", nameJa: null, lat: 35.1872, lng: -101.9871, kind: "attraction", source: "osm",
       reason: null,
       detail: null, wikidata: "Q1025849", wikipedia: "en:Cadillac Ranch",
     });

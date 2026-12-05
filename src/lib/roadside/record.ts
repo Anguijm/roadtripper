@@ -39,6 +39,16 @@ export const RoadsideKindSchema = z.enum([
   "park",
   /** None of the above, but named and on Wikidata: the famous restaurant, the odd landmark. */
   "notable",
+  /** Japan (U56): a michi-no-eki (道の駅), a roadside station with local food, produce and toilets. */
+  "roadside_station",
+  /** Japan: an expressway service area (SA) or parking area (PA). */
+  "service_area",
+  /** Japan: a hot-spring bath open to visitors. */
+  "onsen",
+  /** Japan: a Shinto shrine with a Wikidata item or a heritage listing. */
+  "shrine",
+  /** Japan: a Buddhist temple with a Wikidata item or a heritage listing. */
+  "temple",
   "other",
 ]);
 export type RoadsideKind = z.infer<typeof RoadsideKindSchema>;
@@ -47,6 +57,13 @@ export const RoadsideStopSchema = z.object({
   /** Source-qualified, so two sources cannot collide: "osm:node:123". */
   id: z.string().min(1).max(MAX_TEXT),
   name: z.string().min(1).max(MAX_TEXT),
+  /**
+   * The name in Japanese, when `name` is its English or romanised form
+   * (U56: "Takayama (高山)" on screen). Null everywhere else, including a
+   * Japanese stop with no Latin name, whose `name` is already the
+   * Japanese. Missing in a file written before U56 reads as null.
+   */
+  nameJa: z.string().min(1).max(MAX_TEXT).nullable().default(null),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   kind: RoadsideKindSchema,
@@ -171,8 +188,83 @@ export function detailFromTags(tags: Record<string, string> | null | undefined =
   return null;
 }
 
+/** Hiragana, katakana or a CJK ideograph: a name written in Japanese. */
+const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff]/;
+export function hasJapanese(s: string | undefined): boolean {
+  return JAPANESE.test(s ?? "");
+}
+
+/** An expressway service or parking area's name: "海老名SA（上り）", "談合坂パーキングエリア". */
+const SERVICE_AREA_NAME = /SA|PA|サービスエリア|パーキングエリア|ハイウェイオアシス/;
+/** `bath:type` values that are a hot spring; a foot bath or a hand bath is not a stop. */
+const ONSEN_BATH_TYPES = new Set(["onsen", "hot_spring"]);
+const NOT_A_BATH_STOP = new Set(["foot_bath", "hand_bath"]);
+
+/**
+ * Japan's own kinds (U56), from the 2026-12-05 survey of Japan's extract:
+ * 道の駅 are mostly `highway=services` (about 900), service and parking
+ * areas are `highway=services|rest_area` named SA or PA (about 980),
+ * onsen are `amenity=public_bath` with `bath:type=onsen` or 温泉 in the
+ * name, and of about 63,000 shrines and temples, 12,300 carry Wikidata.
+ * Only for a name written in Japanese, so a US rest area or hot spring
+ * never becomes one of these.
+ */
+function japanKind(tags: Record<string, string>): RoadsideKind | null {
+  const name = tags.name ?? "";
+  if (!hasJapanese(name)) return null;
+  const roadside = tags.highway === "services" || tags.highway === "rest_area";
+  if (roadside && name.includes("道の駅")) return "roadside_station";
+  if (roadside && SERVICE_AREA_NAME.test(name)) return "service_area";
+  if (tags.amenity === "public_bath") {
+    const type = tags["bath:type"] ?? "";
+    if (NOT_A_BATH_STOP.has(type)) return null;
+    if (ONSEN_BATH_TYPES.has(type) || name.includes("温泉")) return "onsen";
+    return null;
+  }
+  if (tags.amenity === "place_of_worship" && (wikidataId(tags.wikidata) || "heritage" in tags)) {
+    if (tags.religion === "shinto") return "shrine";
+    if (tags.religion === "buddhist") return "temple";
+  }
+  return null;
+}
+
+/**
+ * Institutions Japan tags with Wikidata by the tens of thousands (24,337
+ * schools alone, survey 2026-12-05). None is a stop: of the US store's
+ * 21,000 such "well-known places" (schools, colleges, universities,
+ * hospitals, police, post offices, town halls, libraries), the model
+ * scored one library above 0.5 and nothing else. The US left them to the
+ * model; Japan's are refused here, which keeps the store small and the
+ * scoring short. Japanese names only, so no US stop moves.
+ */
+const JAPAN_NOT_NOTABLE_AMENITY = new Set([
+  "school", "kindergarten", "college", "university", "hospital", "clinic", "doctors", "police", "post_office",
+  "townhall", "library", "community_centre", "fire_station", "courthouse", "prison", "bank", "social_facility",
+]);
+function japaneseInstitution(tags: Record<string, string>): boolean {
+  return hasJapanese(tags.name) && (JAPAN_NOT_NOTABLE_AMENITY.has(tags.amenity ?? "") || "office" in tags || tags.man_made === "survey_point");
+}
+
+/**
+ * The name to show and, for a Japanese place with a Latin name, the
+ * Japanese beside it. A name not written in Japanese is kept as it is, so
+ * no US stop's name moves. For a Japanese one, the first Latin name of
+ * `name:en`, `name:ja-Latn` and `name:ja_rm` leads; with none, the
+ * Japanese stands alone (romaji is an open question in the U56 spec).
+ */
+export function namesFromTags(tags: Record<string, string>): { name: string; nameJa: string | null } {
+  const local = (tags.name ?? "").trim().slice(0, MAX_TEXT);
+  if (!hasJapanese(local)) return { name: local, nameJa: null };
+  const latin = ["name:en", "name:ja-Latn", "name:ja_rm"]
+    .map((k) => (tags[k] ?? "").trim())
+    .find((v) => v !== "" && !hasJapanese(v));
+  return latin ? { name: latin.slice(0, MAX_TEXT), nameJa: local } : { name: local, nameJa: null };
+}
+
 /** Which of our kinds an OSM tag set is, or null if it is none of them. */
 export function kindFromTags(tags: Record<string, string>): RoadsideKind | null {
+  const japan = japanKind(tags);
+  if (japan) return japan;
   const t = tags.tourism;
   if (t === "attraction") return "attraction";
   if (t === "museum") return "museum";
@@ -200,7 +292,7 @@ export function kindFromTags(tags: Record<string, string>): RoadsideKind | null 
   // named, and driving past one is not a stop, so it is excluded along
   // with the keys in NOT_A_STOP_KEYS; `boundary=administrative` needs its
   // own check because `boundary` is also how parks are tagged.
-  if (wikidataId(tags.wikidata) && tags.boundary !== "administrative" && !NOT_A_STOP_KEYS.some((k) => k in tags)) {
+  if (wikidataId(tags.wikidata) && tags.boundary !== "administrative" && !NOT_A_STOP_KEYS.some((k) => k in tags) && !japaneseInstitution(tags)) {
     return "notable";
   }
   return null;
@@ -213,7 +305,7 @@ export function kindFromTags(tags: Record<string, string>): RoadsideKind | null 
  */
 export function fromOsmElement(el: OsmElement): RoadsideStop | null {
   const tags = el.tags ?? {};
-  const name = (tags.name ?? "").trim();
+  const { name, nameJa } = namesFromTags(tags);
   if (!name) return null;
   const lat = el.type === "node" ? el.lat : el.center?.lat;
   const lng = el.type === "node" ? el.lon : el.center?.lon;
@@ -222,7 +314,8 @@ export function fromOsmElement(el: OsmElement): RoadsideStop | null {
   if (!kind) return null;
   const parsed = RoadsideStopSchema.safeParse({
     id: `osm:${el.type}:${el.id}`,
-    name: name.slice(0, MAX_TEXT),
+    name,
+    nameJa,
     lat,
     lng,
     kind,

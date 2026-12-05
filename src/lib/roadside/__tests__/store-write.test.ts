@@ -4,7 +4,7 @@ import { storeWriter } from "../store-write";
 import type { RoadsideStop } from "../record";
 
 const stop = (id: string, extra: Partial<RoadsideStop> = {}): RoadsideStop => ({
-  id, name: `Stop ${id}`, lat: 35, lng: -101, kind: "attraction", source: "osm", reason: null, detail: null, wikidata: null, wikipedia: null, ...extra,
+  id, name: `Stop ${id}`, nameJa: null, lat: 35, lng: -101, kind: "attraction", source: "osm", reason: null, detail: null, wikidata: null, wikipedia: null, ...extra,
 });
 const row = (db: Database.Database, id: string) => db.prepare("SELECT * FROM roadside_stop WHERE id = ?").get(id) as Record<string, unknown> | undefined;
 
@@ -17,7 +17,7 @@ describe("rebuilding the store keeps what was paid for", () => {
     w = storeWriter(db);
     w.write([stop("a", { wikidata: "Q1" }), stop("b", { lat: 36 })]);
     expect(w.seen()).toBe(2);
-    expect(w.removeUnseen(1)).toBe(1);
+    expect(w.removeUnseen(1, "us")).toBe(1);
     expect(row(db, "gone")).toBeUndefined();
     const a = row(db, "a")!;
     expect(a.p).toBe(0.8);
@@ -31,9 +31,9 @@ describe("rebuilding the store keeps what was paid for", () => {
     w.write([stop("a"), stop("b"), stop("c"), stop("d")]);
     w = storeWriter(db);
     w.write([stop("a")]);
-    expect(() => w.removeUnseen(2)).toThrow(/refusing to remove/);
+    expect(() => w.removeUnseen(2, "us")).toThrow(/refusing to remove/);
     expect(db.prepare("SELECT COUNT(*) AS n FROM roadside_stop").get()).toEqual({ n: 4 });
-    expect(w.removeUnseen(1)).toBe(3);
+    expect(w.removeUnseen(1, "us")).toBe(3);
   });
 
   it("clears the score when the name, kind or the map's line changed, and the lines when the link changed", () => {
