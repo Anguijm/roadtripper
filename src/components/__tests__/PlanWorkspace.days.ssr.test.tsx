@@ -528,6 +528,16 @@ describe("the plan sheet told as days", () => {
     expect(visible(renderToString(<PlanWorkspace {...thin} initialDurationSeconds={3 * 3600} />))).not.toMatch(/(last|only) town/);
   });
 
+  it("credits OpenStreetMap, not GeoNames, when the road's town names are Japan's (U56 J2)", () => {
+    const takayama = { name: "Takayama", lat: 36.1396, lng: 137.251 };
+    const jp = visible(renderToString(<PlanWorkspace {...base} roadPlaces={[takayama]} />));
+    expect(jp).toContain("Town names from OpenStreetMap contributors");
+    expect(jp).not.toContain("GeoNames");
+    const us = visible(renderToString(<PlanWorkspace {...base} roadPlaces={[{ name: "Roscoe", lat: 32.45, lng: -100.54 }]} />));
+    expect(us).toContain("Town names from GeoNames");
+    expect(us).not.toContain("OpenStreetMap");
+  });
+
   it("names a cut with no atlas town near it from a town on the road, and credits the list (U19)", () => {
     const sparse = ["plainview", "lubbock"];
     const thin = {

@@ -58,6 +58,7 @@ import { MAX_TRIP_STOPS } from "@/lib/trips/types";
 import { foldVisitMinutes, isOvernightStop, stretchEnds } from "@/lib/plan/visits";
 import { onTheMapLine } from "@/lib/roadside/text";
 import { inUnit, type DistanceUnit } from "@/lib/plan/units";
+import { inRegion } from "@/lib/roadside/regions";
 
 interface PlanWorkspaceProps {
   origin: google.maps.LatLngLiteral;
@@ -2119,14 +2120,21 @@ export default function PlanWorkspace({
                 {saveState === "saved" ? "Saved" : saveState === "error" ? "Save failed; try again" : "Save trip"}
               </button>
           </div>
-          {/* The list that names a day's end is CC BY 4.0 (U19): credited
-              wherever its names can show, which is any trip with one. */}
+          {/* The list that names a day's end is credited wherever its names
+              can show, which is any trip with one: GeoNames (CC BY 4.0, U19)
+              in the US, OpenStreetMap (ODbL, U56 J2) in Japan. */}
           {roadPlaces.length > 0 && (
             <p data-places-credit className="text-base text-[#8b949e] px-2 pb-3">
               Town names from{" "}
-              <a href="https://www.geonames.org/" className="underline" target="_blank" rel="noopener noreferrer">
-                GeoNames
-              </a>
+              {roadPlaces.some((p) => inRegion("jp", p.lat, p.lng)) ? (
+                <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
+                  OpenStreetMap contributors
+                </a>
+              ) : (
+                <a href="https://www.geonames.org/" className="underline" target="_blank" rel="noopener noreferrer">
+                  GeoNames
+                </a>
+              )}
             </p>
           )}
         </div>
