@@ -54,6 +54,8 @@ export const RoadsideSurvivorSchema = z.object({
   // Refused here, at the boundary, so `survivorsAlongRoute` skips the row
   // as it skips any other the schema will not take (U15).
   name: z.string().min(1).refine(hasRealName, "not a name"),
+  /** The Japanese beside a Latin `name`, for a stop in Japan (U56); null or absent everywhere else, as in a file written before U56. */
+  nameJa: z.string().min(1).max(200).nullable().optional(),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
   kind: RoadsideKindSchema,

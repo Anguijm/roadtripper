@@ -61,7 +61,9 @@ describe("estimates stay on land a car can drive", () => {
 
   it("says no road reaches a destination across a sea, in the answer the car already handles", async () => {
     const a = await towardAnswer(SHIZUOKA, { kind: "city", id: "seattle" }, 8, []);
-    expect(a).toMatchObject({ status: "unknown-destination" });
+    expect(a).toMatchObject({ status: "unknown-destination", reason: "across-sea" });
+    // A town id the atlas does not have is the other reason, so the car can tell them apart (its ask, 2026-12-06).
+    expect(await towardAnswer(SHIZUOKA, { kind: "city", id: "no-such-town" }, 8, [])).toMatchObject({ status: "unknown-destination", reason: "unknown-id" });
     expect(a.status === "unknown-destination" && a.message).toMatch(/across the sea/);
     expect(crossesSea(SHIZUOKA, { lat: 41.65, lng: -83.54 })).toBe(true);
   });
