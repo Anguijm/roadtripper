@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { roadRegionOf, sameRoadRegion } from "@/lib/atlas/road-regions";
 import { driveGraphPaceMinutesPerKm, allCities, haversineKm } from "@/lib/atlas/queries";
 import { planToday } from "@/lib/today/plan";
+import { towardAnswer } from "@/lib/today/toward";
+import { crossesSea } from "@/lib/atlas/road-regions";
 
 // U56 J3. Production, 2026-12-06: /api/today?hours=any from Shizuoka listed
 // Seoul as a 767-minute drive, then Shanghai and Taipei. A straight-line
@@ -55,6 +57,19 @@ describe("estimates stay on land a car can drive", () => {
     const kyoto = plan.reachable.find((r) => r.city.id === "kyoto");
     expect(kyoto).toBeDefined();
     expect(kyoto!.oneWayDriveMinutes).toBeCloseTo(haversineKm(SHIZUOKA, kyoto!.city) * driveGraphPaceMinutesPerKm("japan"), 6);
+  });
+
+  it("says no road reaches a destination across a sea, in the answer the car already handles", async () => {
+    const a = await towardAnswer(SHIZUOKA, { kind: "city", id: "seattle" }, 8, []);
+    expect(a).toMatchObject({ status: "unknown-destination" });
+    expect(a.status === "unknown-destination" && a.message).toMatch(/across the sea/);
+    expect(crossesSea(SHIZUOKA, { lat: 41.65, lng: -83.54 })).toBe(true);
+  });
+
+  it("keeps the old estimates outside every known region (a car between Paris and Brussels)", () => {
+    const plan = planToday({ lat: 49.9, lng: 3.2 }, 4, { betweenTowns: true, beyondGraph: true });
+    expect(plan.reach).toBe("between");
+    expect(plan.reachable.map((r) => r.city.id)).toEqual(expect.arrayContaining(["paris", "brussels"]));
   });
 
   it("answers Fukuoka from the graph now that Japan has pairs", () => {

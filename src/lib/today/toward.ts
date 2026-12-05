@@ -12,7 +12,7 @@ import { placeNameKey } from "@/lib/plan/days";
 import { detourKm, estimateMinutes, inCone } from "@/lib/today/cone";
 import type { LatLng } from "@/lib/plan/types";
 import type { City } from "@/lib/urban-explorer/types";
-import { roadRegionOf, sameRoadRegion } from "@/lib/atlas/road-regions";
+import { roadRegionOf, crossesSea } from "@/lib/atlas/road-regions";
 
 /**
  * GET /api/today/toward for the car app (docs/car-api.md, agreed with the
@@ -187,7 +187,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
   // destination named by id is looked up in the whole atlas, so the answer
   // can still say "unknown" rather than mislead.
   const all = allCities();
-  const cities = all.filter((c) => sameRoadRegion(origin, c));
+  const cities = all.filter((c) => !crossesSea(origin, c));
 
   let destCity: City | null;
   let destAt: LatLng;
@@ -198,6 +198,13 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
   } else {
     destCity = townAt(to.at, cities);
     destAt = to.at;
+  }
+
+  // No road reaches a destination across a sea (PR #190 council): say so,
+  // in the answer the car already handles, rather than estimate a drive
+  // over the ocean.
+  if (crossesSea(origin, destAt)) {
+    return { version: 1, status: "unknown-destination", message: `no road from here reaches ${destCity?.name.trim() ?? "that point"}: it is across the sea` };
   }
 
   // Between towns as /api/today (2026-11-14). There, here's town is only the

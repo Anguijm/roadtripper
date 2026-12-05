@@ -58,6 +58,20 @@ The toward list's filter has no test that a mutant would fail: its cone
 already keeps cross-sea towns out (Shizuoka to Fukuoka via Seoul is 1,710 km
 against a 937 km cone). It is there for a destination across a sea.
 
+## Council round 1 (#190): CONDITIONAL, advisory; both applied
+
+- A destination across a sea (the car in Japan, toward Seattle) now answers
+  `unknown-destination`, "no road from here reaches Seattle: it is across the
+  sea", the answer the car already handles; docs/car-api.md says so.
+- The boxes say how they were chosen and how to tune them, and that Japan's
+  box is the graph builder's.
+- And one change of my own: an origin outside every known region (between
+  Paris and Brussels) keeps its estimates as before, rather than losing
+  them all. `crossesSea` is true only when both ends are in known, different
+  regions.
+- Mutation proofs: the cross-sea destination estimated: 1 failed; an unknown
+  region losing its estimates: 1 failed. Each restored, `cmp` same.
+
 ## Live check after merge
 
 `/api/today?hours=any&lat=34.97&lng=138.38` on production: only Japanese towns

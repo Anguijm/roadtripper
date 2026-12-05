@@ -124,11 +124,11 @@ export function planToday(origin: LatLng, hours: number, opts: { betweenTowns?: 
  */
 function beyondTheGraph(origin: LatLng, hereCity: City, budget: number): TodayCandidate[] {
   const region = roadRegionOf(origin);
-  if (region === null) return [];
   const pace = driveGraphPaceMinutesPerKm(region);
   return allCities().flatMap((city) => {
-    // Only towns a car can reach: never across a sea (U56 J3).
-    if (roadRegionOf(city) !== region) return [];
+    // Only towns a car can reach: never across a sea (U56 J3). Outside
+    // every known region, as before (road-regions.ts says why).
+    if (region !== null && roadRegionOf(city) !== region) return [];
     if (haversineKm(hereCity, city) <= GRAPH_NEIGHBOURHOOD_KM) return [];
     const minutes = haversineKm(origin, city) * pace;
     return minutes <= budget ? [{ city, oneWayDriveMinutes: minutes, estimated: true }] : [];
@@ -152,7 +152,7 @@ function planBetweenTowns(origin: LatLng, hours: number): TodayPlan {
   const region = roadRegionOf(origin);
   const pace = driveGraphPaceMinutesPerKm(region);
   const reachable = allCities()
-    .filter((city) => region !== null && roadRegionOf(city) === region)
+    .filter((city) => region === null || roadRegionOf(city) === region)
     .map((city) => ({ city, oneWayDriveMinutes: haversineKm(origin, city) * pace, estimated: true }))
     .filter((r) => r.oneWayDriveMinutes <= hours * 60)
     .sort((a, b) => a.oneWayDriveMinutes - b.oneWayDriveMinutes || a.city.id.localeCompare(b.city.id));
