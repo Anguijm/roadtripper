@@ -30,6 +30,7 @@ export const STORE_SCHEMA = `
     url TEXT,
     described_at TEXT,
     p REAL,
+    p_raw REAL,
     scored_at TEXT
   );
   CREATE INDEX IF NOT EXISTS roadside_stop_lat_lng ON roadside_stop (lat, lng);
@@ -54,6 +55,9 @@ const UPSERT = `
     p = CASE WHEN roadside_stop.name = excluded.name AND roadside_stop.kind = excluded.kind
               AND coalesce(roadside_stop.detail, '') = coalesce(excluded.detail, '')
          THEN roadside_stop.p ELSE NULL END,
+    p_raw = CASE WHEN roadside_stop.name = excluded.name AND roadside_stop.kind = excluded.kind
+              AND coalesce(roadside_stop.detail, '') = coalesce(excluded.detail, '')
+         THEN roadside_stop.p_raw ELSE NULL END,
     scored_at = CASE WHEN roadside_stop.name = excluded.name AND roadside_stop.kind = excluded.kind
               AND coalesce(roadside_stop.detail, '') = coalesce(excluded.detail, '')
          THEN roadside_stop.scored_at ELSE NULL END,
@@ -94,8 +98,12 @@ export function storeWriter(db: Database.Database): StoreWriter {
   // A store built before U56 has no `name_ja`; CREATE TABLE IF NOT EXISTS
   // leaves an old table as it is, so the column is added here. Nullable,
   // so every old row reads as "no Japanese name", which is true of it.
+  // `p_raw` (U56) is the model's own answer where `p` is calibrated from
+  // it (Japan's offset, docs/roadside-store.md), so the line can move later
+  // without paying for the answers again. Null for every US stop.
   const columns = (db.prepare("PRAGMA table_info(roadside_stop)").all() as Array<{ name: string }>).map((c) => c.name);
   if (!columns.includes("name_ja")) db.exec("ALTER TABLE roadside_stop ADD COLUMN name_ja TEXT");
+  if (!columns.includes("p_raw")) db.exec("ALTER TABLE roadside_stop ADD COLUMN p_raw REAL");
   db.exec("CREATE TEMP TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY); DELETE FROM seen");
   const upsert = db.prepare(UPSERT);
   const see = db.prepare("INSERT OR IGNORE INTO seen (id) VALUES (?)");

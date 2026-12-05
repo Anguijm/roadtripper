@@ -48,8 +48,18 @@ describe("Japan's own kinds", () => {
     expect(kindFromTags({ name: "東京都立日比谷高等学校", amenity: "school", wikidata: "Q11475245" })).toBeNull();
     expect(kindFromTags({ name: "高山郵便局", amenity: "post_office", wikidata: "Q1" })).toBeNull();
     expect(kindFromTags({ name: "国土地理院", office: "government", wikidata: "Q2" })).toBeNull();
-    expect(kindFromTags({ name: "金沢21世紀美術館の売店", shop: "gift", wikidata: "Q3" })).toBe("notable");
+    expect(kindFromTags({ name: "金沢21世紀美術館の売店", shop: "gift", wikidata: "Q3" })).toBeNull();
+    expect(kindFromTags({ name: "スターバックス 二寧坂ヤサカ茶屋店", amenity: "cafe", wikidata: "Q8" })).toBeNull();
+    expect(kindFromTags({ name: "ホテルニューオータニ", tourism: "hotel", wikidata: "Q9" })).toBeNull();
+    expect(kindFromTags({ name: "かに道楽 道頓堀本店", amenity: "restaurant", wikidata: "Q10" })).toBe("notable");
+    expect(kindFromTags({ name: "Amarillo Starbucks", amenity: "cafe", wikidata: "Q11" })).toBe("notable");
     expect(kindFromTags({ name: "Amarillo High School", amenity: "school", wikidata: "Q4" })).toBe("notable");
+  });
+
+  it("refuses a Japanese road, rail or bus route on Wikidata, and keeps a US one for the model (US control)", () => {
+    expect(kindFromTags({ name: "神奈川県道76号", type: "route", route: "road", wikidata: "Q5" })).toBeNull();
+    expect(kindFromTags({ name: "JR中央本線", type: "route_master", wikidata: "Q6" })).toBeNull();
+    expect(kindFromTags({ name: "Route 66", type: "route", route: "road", wikidata: "Q7" })).toBe("notable");
   });
 
   it("inside Japan, knows a Latin-named station or onsen by its name:ja; outside Japan it does not", () => {
@@ -159,6 +169,19 @@ describe("one region's build never removes another's stops", () => {
     expect(ids(db)).toEqual(["jp-a", "us-a"]);
   });
 
+  it("keeps the raw answer with the score while the record is unchanged, and clears both when it changes", () => {
+    const db = new Database(":memory:");
+    let w = storeWriter(db);
+    w.write([stop("jp", 35.1, 138.8, { name: "Ashitaka P.A.", kind: "service_area" })]);
+    db.prepare("UPDATE roadside_stop SET p = 0.5, p_raw = 0.56 WHERE id = 'jp'").run();
+    w = storeWriter(db);
+    w.write([stop("jp", 35.1, 138.8, { name: "Ashitaka P.A.", kind: "service_area" })]);
+    expect(db.prepare("SELECT p, p_raw FROM roadside_stop WHERE id = 'jp'").get()).toEqual({ p: 0.5, p_raw: 0.56 });
+    w = storeWriter(db);
+    w.write([stop("jp", 35.1, 138.8, { name: "Ashitaka Parking Area", kind: "service_area" })]);
+    expect(db.prepare("SELECT p, p_raw FROM roadside_stop WHERE id = 'jp'").get()).toEqual({ p: null, p_raw: null });
+  });
+
   it("writes the Japanese name, and adds its column to a store built before U56 without touching a row", () => {
     const db = new Database(":memory:");
     db.exec(`CREATE TABLE roadside_stop (id TEXT PRIMARY KEY, name TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, kind TEXT NOT NULL,
@@ -167,6 +190,6 @@ describe("one region's build never removes another's stops", () => {
     const w = storeWriter(db);
     w.write([stop("jp", 35.1, 138.8, { name: "Ashitaka P.A.", nameJa: "愛鷹PA (下り)", kind: "service_area" })]);
     expect(db.prepare("SELECT name, name_ja FROM roadside_stop WHERE id = 'jp'").get()).toEqual({ name: "Ashitaka P.A.", name_ja: "愛鷹PA (下り)" });
-    expect(db.prepare("SELECT name, name_ja, p, extract FROM roadside_stop WHERE id = 'old'").get()).toEqual({ name: "Cadillac Ranch", name_ja: null, p: 0.9, extract: "Ten Cadillacs." });
+    expect(db.prepare("SELECT name, name_ja, p, p_raw, extract FROM roadside_stop WHERE id = 'old'").get()).toEqual({ name: "Cadillac Ranch", name_ja: null, p: 0.9, p_raw: null, extract: "Ten Cadillacs." });
   });
 });

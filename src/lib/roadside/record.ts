@@ -250,8 +250,26 @@ const JAPAN_NOT_NOTABLE_AMENITY = new Set([
   "school", "kindergarten", "college", "university", "hospital", "clinic", "doctors", "police", "post_office",
   "townhall", "library", "community_centre", "fire_station", "courthouse", "prison", "bank", "social_facility",
 ]);
+/**
+ * Route relations (a prefectural road, a rail line, a bus route) carry a
+ * name and a Wikidata item but no `highway` or `railway` key, so the
+ * not-a-stop keys miss them: 7,300 in Japan's extract (5,902 roads). The
+ * first Japan sample listed "神奈川県道76号" as a well-known place.
+ */
+const ROUTE_TYPES = new Set(["route", "route_master", "public_transport"]);
+/**
+ * Everyday commerce on Wikidata: a chain café, a phone shop, a mall, a
+ * cinema, a hotel. The blind review of the first Japan sample (2026-12-06,
+ * 120 stops) called every one of these "never a road-trip stop". A
+ * restaurant stays: a famous one is a stop, and the food mood is for it.
+ */
+const JAPAN_NOT_NOTABLE_COMMERCE = new Set(["cafe", "cinema", "fast_food", "bar", "pub", "nightclub", "fuel", "car_rental"]);
+const JAPAN_NOT_NOTABLE_LODGING = new Set(["hotel", "hostel", "guest_house", "motel", "apartment"]);
 function japaneseInstitution(tags: Record<string, string>): boolean {
-  return hasJapanese(tags.name) && (JAPAN_NOT_NOTABLE_AMENITY.has(tags.amenity ?? "") || "office" in tags || tags.man_made === "survey_point");
+  if (!hasJapanese(tags.name)) return false;
+  return JAPAN_NOT_NOTABLE_AMENITY.has(tags.amenity ?? "") || "office" in tags || tags.man_made === "survey_point"
+    || "route" in tags || ROUTE_TYPES.has(tags.type ?? "")
+    || "shop" in tags || JAPAN_NOT_NOTABLE_COMMERCE.has(tags.amenity ?? "") || JAPAN_NOT_NOTABLE_LODGING.has(tags.tourism ?? "");
 }
 
 /**

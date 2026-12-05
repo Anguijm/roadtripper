@@ -62,3 +62,6 @@ data/osm/
 data/roadside.sqlite
 data/roadside.sqlite-shm
 data/roadside.sqlite-wal
+
+# Jev spend ledger for the roadside scorer (U56); local, never committed
+data/jev/
