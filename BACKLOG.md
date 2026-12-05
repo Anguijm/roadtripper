@@ -10,6 +10,8 @@ Last refreshed: **2026-11-10**. Last change: the car's destination-aware list (#
 
 ## Next (scoped, not started)
 
+- **OpenStreetMap credit for roadside stops** (found 2026-12-06, U56 J2): the roadside store has come from OpenStreetMap (ODbL, which asks for attribution) since #75, and no screen credits it; only the day-end names credit GeoNames, and from J2 OpenStreetMap in Japan. John's call on wording and place.
+
 - **Read the car's town requests** (`[town-request]` in Cloud Logging, roadtripper-planner, 30 days) and add the real towns with the one-town recipe (`docs/atlas-gaps.md`). The first entry, "Deploy Check, Nowhere" (2026-11-10 23:55 JST), is the live check; skip it.
 - **More plain-word lines.** U51 rewrote five; the U51 critic suggested Fonner Park's racing season and a Stuhr line that opens on Railroad Town, both needing facts beyond the Wikipedia lead. Studio 10 in Grand Island has no line at all and no source yet.
 - **city-atlas-service CI:** its `validate` job fails at `npm audit` before reaching the tests (it has since #62), and four of its TypeScript tests fail on main (index definitions, coverage tiers). #66 fixed seven others. Neither blocks Roadtripper.
