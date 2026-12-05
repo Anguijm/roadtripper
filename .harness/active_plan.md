@@ -37,6 +37,36 @@ names are J4b (they need the atlas re-export).
 3. The card without the Japanese: 1 failed.
 4. The wrong reason across the sea: 1 failed.
 
+## Critic round 1 (2026-12-06, fresh, blind, 390 px): NOT APPROVED
+
+Screens: dev server, Tokyo to Kyoto, the local store with Japan scored. Its
+one Routes call (of John's 4, via ops) was recorded by a dev-only stub in
+the scratchpad and replayed for every later load; the browser blocked the
+Maps JavaScript load, so the map area is blank.
+1. Yokohama, 44 min from Tokyo on a 4 h day, was "Closest to where today's
+   4 h run out". Fixed: `nearDayEnd` (days.ts). The line shows only within
+   PAST_CUT_KM (100 km) of the day's end. U31's one filled Stop here
+   stays as pinned (its tests unchanged).
+2. "near Kawagoe" read as Saitama's Kawagoe (both 川越). Fixed: Japan's
+   day-end names carry the prefecture from GeoNames (cities1000 +
+   admin1CodesASCII, CC BY): "Kawagoe, Mie", "Takayama, Gifu". 1,695 of
+   1,742; 47 remote villages and islands have no GeoNames place within
+   10 km and keep the bare name. The credit reads "OpenStreetMap
+   contributors and GeoNames".
+3. "Observation deck", "Bridge with river and cherry blossom view": names
+   that are descriptions, with no Japanese. Fixed: in Japan a stop needs a
+   Japanese name (its own or name:ja); 1,990 removed from the store, 223 of
+   them passing.
+Also: the describe pass takes `--min-p` (Japan was scored before it was
+described), and 5,282 passing stops got English lines.
+
+Mutation proofs (full suite, each red, each restored and `cmp` same):
+5. Japan stops without a Japanese name kept: 1 failed.
+6. Closest at any distance: 1 failed.
+7. The sheet ignoring nearDayEnd: 1 failed (after adding the sheet test;
+   before it, this mutant survived).
+8. The credit without GeoNames: 1 failed.
+
 ## Critic and live run: to do before merge
 
 A 390 px critic round on a Japanese /plan (dev server, the local store with

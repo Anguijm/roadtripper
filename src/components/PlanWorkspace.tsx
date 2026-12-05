@@ -39,7 +39,7 @@ import type { WaypointFetchResult, NeighborhoodLoadState, CityContext, LiteWaypo
 import { townOrder } from "@/lib/routing/scoring";
 import { formatDistance, formatDurationPlain } from "@/lib/routing/format";
 import { ROADSIDE_KIND_WORDS, budgetWords, fitsTodayLine, dayHeadingLine, tripShapeLine, townsFitHeading, lastTownLine, detourNoteLine, primaryTownLine, overrunLine, nameWithJapanese } from "@/lib/plan/words";
-import { buildRoad, alongRoadKm, nearestOnRoad, pointAlong, nightMarks, primaryTownId, tripDays as cutIntoDays, townsDay, dayBounds, boundsOf, uniqueByName } from "@/lib/plan/days";
+import { buildRoad, alongRoadKm, nearestOnRoad, pointAlong, nightMarks, primaryTownId, tripDays as cutIntoDays, townsDay, dayBounds, boundsOf, uniqueByName, nearDayEnd } from "@/lib/plan/days";
 import { arrivalSentence, localTodayIso } from "@/lib/plan/deadline";
 import { recomputeSequence, nextRecompute, isCurrentRecompute } from "@/lib/plan/recompute-sequence";
 import {
@@ -2100,7 +2100,7 @@ export default function PlanWorkspace({
                   {lastTown && (
                     <p data-last-town className="text-base text-[#f0f6fc] px-2 pb-1">{lastTown}</p>
                   )}
-                  <RecommendationList {...townProps} fetchResult={sheetFetch} cityIds={townIds} detourNote={detourNote} primaryCityId={primaryTown} primaryNote={primaryTown ? primaryTownLine(n, budgetHours * 60) : null} drivesFrom={day.holdsTowns ? day.fromName : null} roadKm={townRoadKm} drawers moodFilter={townMoodFilter} />
+                  <RecommendationList {...townProps} fetchResult={sheetFetch} cityIds={townIds} detourNote={detourNote} primaryCityId={primaryTown} primaryNote={primaryTown && nearDayEnd(day, primaryTown) ? primaryTownLine(n, budgetHours * 60) : null} drivesFrom={day.holdsTowns ? day.fromName : null} roadKm={townRoadKm} drawers moodFilter={townMoodFilter} />
                   {endStop && (
                     <RecommendationList {...townProps} fetchResult={sheetFetch} cityIds={new Set([endStop.cityId])} keepEmpty drawers moodFilter={townMoodFilter} />
                   )}
@@ -2143,9 +2143,15 @@ export default function PlanWorkspace({
             <p data-places-credit className="text-base text-[#8b949e] px-2 pb-3">
               Town names from{" "}
               {roadPlaces.some((p) => inRegion("jp", p.lat, p.lng)) ? (
-                <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
-                  OpenStreetMap contributors
-                </a>
+                <>
+                  <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
+                    OpenStreetMap contributors
+                  </a>{" "}
+                  and{" "}
+                  <a href="https://www.geonames.org/" className="underline" target="_blank" rel="noopener noreferrer">
+                    GeoNames
+                  </a>
+                </>
               ) : (
                 <a href="https://www.geonames.org/" className="underline" target="_blank" rel="noopener noreferrer">
                   GeoNames

@@ -518,3 +518,16 @@ export function primaryTownId(day: Pick<TripDay, "holdsTowns" | "endKind" | "end
   }
   return best;
 }
+
+/**
+ * Whether the day's primary town may be called "Closest to where today's
+ * 4 h run out": only within PAST_CUT_KM of where they do, about an hour at
+ * highway speed, the line U28 drew for "past" a town. Farther, it keeps
+ * U31's one filled Stop here, but the sentence would mislead: Yokohama, 44
+ * min from Tokyo on a 4 h day toward Kyoto, was called closest to the day's
+ * end (U56 J4a critic, round 1).
+ */
+export function nearDayEnd(day: Pick<TripDay, "endKm" | "towns">, townId: string): boolean {
+  const t = day.towns.find((x) => x.id === townId);
+  return t !== undefined && Math.abs(t.alongKm - day.endKm) <= PAST_CUT_KM;
+}

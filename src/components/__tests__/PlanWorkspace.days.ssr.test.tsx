@@ -531,8 +531,8 @@ describe("the plan sheet told as days", () => {
   it("credits OpenStreetMap, not GeoNames, when the road's town names are Japan's (U56 J2)", () => {
     const takayama = { name: "Takayama", lat: 36.1396, lng: 137.251 };
     const jp = visible(renderToString(<PlanWorkspace {...base} roadPlaces={[takayama]} />));
-    expect(jp).toContain("Town names from OpenStreetMap contributors");
-    expect(jp).not.toContain("GeoNames");
+    // OpenStreetMap's names, GeoNames' prefectures ("Kawagoe, Mie").
+    expect(jp).toContain("Town names from OpenStreetMap contributors and GeoNames");
     const us = visible(renderToString(<PlanWorkspace {...base} roadPlaces={[{ name: "Roscoe", lat: 32.45, lng: -100.54 }]} />));
     expect(us).toContain("Town names from GeoNames");
     expect(us).not.toContain("OpenStreetMap");
@@ -584,6 +584,21 @@ describe("the plan sheet told as days", () => {
       expect(html).not.toContain("to spare, so");
       expect(html).toContain("Snyder, Lubbock and 3 more fit today");
     }
+  });
+
+  it("keeps the one filled Stop here on a far town but does not call it closest to the day's end (U56 J4a critic)", () => {
+    // Only Plainview (about 111 km along) fits on a day cut near 284 km: 173 km short.
+    const sparse = ["plainview"];
+    const far = {
+      ...base,
+      candidateMarkers: base.candidateMarkers.filter((c) => sparse.includes(c.id)),
+      waypointFetch: { ...base.waypointFetch, cities: cities.filter((c) => sparse.includes(c.id)), waypoints: base.waypointFetch.waypoints.filter((w) => sparse.includes(w.cityId)) },
+    };
+    const html = clean(renderToString(<PlanWorkspace {...far} />));
+    const filled = [...html.matchAll(/<section data-town="([^"]+)"(?:(?!<\/section>)[\s\S])*?<button[^>]*style="background-color:[^"]*"[^>]*>\+ Stop here/g)].map((m) => m[1]);
+    expect(filled).toEqual(["plainview"]);
+    expect(html).not.toContain("data-primary-note");
+    expect(text(html)).not.toContain("Closest to where");
   });
 
   it("fills one Stop here, the town nearest where the day runs out, and outlines the rest (U31)", () => {
