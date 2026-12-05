@@ -52,6 +52,20 @@ describe("Japan's own kinds", () => {
     expect(kindFromTags({ name: "Amarillo High School", amenity: "school", wikidata: "Q4" })).toBe("notable");
   });
 
+  it("inside Japan, knows a Latin-named station or onsen by its name:ja; outside Japan it does not", () => {
+    const station = { name: "Michi-no-Eki Kawaba", "name:ja": "道の駅 川場田園プラザ", highway: "services" };
+    expect(kindFromTags(station, true)).toBe("roadside_station");
+    expect(kindFromTags(station, false)).toBeNull();
+    const at = (lat: number, lon: number): OsmElement => ({ type: "node", id: 2, lat, lon, tags: { name: "Kusatsu Onsen Otakinoyu", "name:ja": "草津温泉 大滝乃湯", amenity: "public_bath" } });
+    expect(fromOsmElement(at(36.62, 138.59))).toMatchObject({ kind: "onsen", nameJa: "草津温泉 大滝乃湯" });
+    expect(fromOsmElement(at(34.5, -93.05))).toBeNull();
+  });
+
+  it("does not take heritage=no as a heritage listing", () => {
+    expect(kindFromTags({ name: "上川神社", amenity: "place_of_worship", religion: "shinto", heritage: "no" })).toBeNull();
+    expect(kindFromTags({ name: "上川神社", amenity: "place_of_worship", religion: "shinto", heritage: "2" })).toBe("shrine");
+  });
+
   it("has a word for every new kind", () => {
     expect(["roadside_station", "service_area", "onsen", "shrine", "temple"].map(roadsideKindWord)).toEqual(["Roadside station", "Service area", "Onsen", "Shrine", "Temple"]);
   });

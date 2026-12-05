@@ -215,9 +215,11 @@ const NOT_A_BATH_STOP = new Set(["foot_bath", "hand_bath"]);
  * Only for a name written in Japanese, so a US rest area or hot spring
  * never becomes one of these.
  */
-function japanKind(tags: Record<string, string>): RoadsideKind | null {
-  const name = tags.name ?? "";
-  if (!hasJapanese(name)) return null;
+function japanKind(tags: Record<string, string>, inJapan: boolean): RoadsideKind | null {
+  // The Japanese name: `name`, or inside Japan a Latin-named place's
+  // `name:ja` (PR #187 council, round 2). Outside Japan only `name` counts.
+  const name = hasJapanese(tags.name) ? (tags.name ?? "") : inJapan && hasJapanese(tags["name:ja"]) ? (tags["name:ja"] ?? "") : "";
+  if (!name) return null;
   const roadside = tags.highway === "services" || tags.highway === "rest_area";
   if (roadside && name.includes("道の駅")) return "roadside_station";
   if (roadside && SERVICE_AREA_NAME.test(name)) return "service_area";
@@ -227,7 +229,8 @@ function japanKind(tags: Record<string, string>): RoadsideKind | null {
     if (ONSEN_BATH_TYPES.has(type) || name.includes("温泉")) return "onsen";
     return null;
   }
-  if (tags.amenity === "place_of_worship" && (wikidataId(tags.wikidata) || "heritage" in tags)) {
+  const heritage = "heritage" in tags && !["no", "0"].includes(tags.heritage);
+  if (tags.amenity === "place_of_worship" && (wikidataId(tags.wikidata) || heritage)) {
     if (tags.religion === "shinto") return "shrine";
     if (tags.religion === "buddhist") return "temple";
   }
@@ -274,8 +277,8 @@ export function namesFromTags(tags: Record<string, string>, inJapan = false): { 
 }
 
 /** Which of our kinds an OSM tag set is, or null if it is none of them. */
-export function kindFromTags(tags: Record<string, string>): RoadsideKind | null {
-  const japan = japanKind(tags);
+export function kindFromTags(tags: Record<string, string>, inJapan = false): RoadsideKind | null {
+  const japan = japanKind(tags, inJapan);
   if (japan) return japan;
   const t = tags.tourism;
   if (t === "attraction") return "attraction";
@@ -320,9 +323,10 @@ export function fromOsmElement(el: OsmElement): RoadsideStop | null {
   const lat = el.type === "node" ? el.lat : el.center?.lat;
   const lng = el.type === "node" ? el.lon : el.center?.lon;
   if (typeof lat !== "number" || typeof lng !== "number") return null;
-  const { name, nameJa } = namesFromTags(tags, inRegion("jp", lat, lng));
+  const inJapan = inRegion("jp", lat, lng);
+  const { name, nameJa } = namesFromTags(tags, inJapan);
   if (!name) return null;
-  const kind = kindFromTags(tags);
+  const kind = kindFromTags(tags, inJapan);
   if (!kind) return null;
   const parsed = RoadsideStopSchema.safeParse({
     id: `osm:${el.type}:${el.id}`,

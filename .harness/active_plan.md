@@ -50,6 +50,18 @@ own PR, once this code is deployed, so the live site can read the new kinds.
 10. After the council (#187): `name:ja` taken outside Japan too: 1 failed.
 11. `name:ja` never taken: 1 failed.
 
+12. Round 2: Latin-named kinds via `name:ja` off: 1 failed; on outside Japan: 1 failed.
+13. Round 2: `heritage=no` counted as heritage: 1 failed.
+
+## Council round 2 (#187): BLOCK, advisory
+
+- Applied: inside Japan, a Latin-named place is classed by its `name:ja`
+  (a station, an onsen); `heritage=no|0` is not a listing (none in the data
+  today).
+- Declined: "fall back to name:en when name is missing". The extract only
+  emits named elements (`candidate()` requires `name`), and
+  `fromOsmElement` refuses a nameless one.
+
 ## Council round 1 (#187): BLOCK, advisory
 
 - Applied: a Japanese place whose `name` is Latin takes its Japanese from
