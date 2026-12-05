@@ -122,7 +122,7 @@ describe("between towns (the car's request, 2026-11-14)", () => {
     expect(a.towns.slice(0, 2).map((t) => t.id)).toEqual(["dayton", "toledo-oh"]);
     expect(a.towns.length).toBe(10);
     expect(a.towns.every((t) => t.estimated)).toBe(true);
-    const pace = driveGraphPaceMinutesPerKm();
+    const pace = driveGraphPaceMinutesPerKm("north_america");
     const byId = new Map(allCities().map((c) => [c.id, c]));
     for (const t of a.towns) expect(t.driveMinutes).toBe(Math.round(haversineKm(NEAR_LIMA_OHIO, byId.get(t.id)!) * pace));
     expect(a.towns[0].places.length).toBeGreaterThan(0);

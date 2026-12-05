@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { roadRegionOf, sameRoadRegion } from "@/lib/atlas/road-regions";
-import { driveGraphPaceMinutesPerKm, allCities } from "@/lib/atlas/queries";
+import { driveGraphPaceMinutesPerKm, allCities, haversineKm } from "@/lib/atlas/queries";
 import { planToday } from "@/lib/today/plan";
 
 // U56 J3. Production, 2026-12-06: /api/today?hours=any from Shizuoka listed
@@ -42,5 +42,25 @@ describe("estimates stay on land a car can drive", () => {
 
   it("keeps North America's pace at its measured 0.7227 minutes per straight km, whatever Japan adds", () => {
     expect(driveGraphPaceMinutesPerKm("north_america")).toBeCloseTo(0.7227, 4);
+  });
+
+  it("gives Japan its own, slower pace from its own pairs (16, fetched 2026-12-06)", () => {
+    expect(driveGraphPaceMinutesPerKm("japan")).toBeCloseTo(0.9651, 3);
+    // The whole graph's median is not either region's: Japan's 16 pairs move it.
+    expect(driveGraphPaceMinutesPerKm()).not.toBe(driveGraphPaceMinutesPerKm("japan"));
+  });
+
+  it("estimates Kyoto from Shizuoka at Japan's pace, not the US's", () => {
+    const plan = planToday(SHIZUOKA, 12, { betweenTowns: true, beyondGraph: true });
+    const kyoto = plan.reachable.find((r) => r.city.id === "kyoto");
+    expect(kyoto).toBeDefined();
+    expect(kyoto!.oneWayDriveMinutes).toBeCloseTo(haversineKm(SHIZUOKA, kyoto!.city) * driveGraphPaceMinutesPerKm("japan"), 6);
+  });
+
+  it("answers Fukuoka from the graph now that Japan has pairs", () => {
+    const plan = planToday({ lat: 33.59, lng: 130.4 }, 8, { betweenTowns: true, beyondGraph: true });
+    expect(plan.reach).toBe("hit");
+    const osaka = plan.reachable.find((r) => r.city.id === "osaka");
+    expect(osaka && !osaka.estimated && Math.round(osaka.oneWayDriveMinutes)).toBe(445);
   });
 });
