@@ -67,7 +67,13 @@ Mutation proofs (full suite, each red, each restored and `cmp` same):
    before it, this mutant survived).
 8. The credit without GeoNames: 1 failed.
 
-## Critic and live run: to do before merge
+## Critic round 2 (fresh, blind): APPROVED
+
+Notes, routed: the night's town has no Japanese (J4b); "past Yokohama" 98 km
+out (the far-anchor backlog item; J5's towns); only Yokohama fits on day 1
+(J5); link tap targets unverifiable from a screenshot (older than U56).
+
+## Live run: to do after merge
 
 A 390 px critic round on a Japanese /plan (dev server, the local store with
 Japan scored) needs Routes API calls: an ask to ops first. The production
