@@ -6,7 +6,7 @@ Last refreshed: **2026-11-10**. Last change: the car's destination-aware list (#
 
 ## Now (this week)
 
-Nothing queued. Open questions for John are in Next.
+- **U56, Roadtripper in Japan** (John, 2026-12-05; spec `gauntlet/specs/U56-japan.md`). His choices: central Honshu towns first, names in English plus Japanese, tolls later. Phase 1 on the five towns Japan has: J1 the Japan roadside store (ops check-in for the 2.59 GB extract), J2 Japanese day-end names, J3 drive times in Japan with a pace per country, J4 search and names on screen. Phase 2: J5, about 30 central Honshu towns.
 
 ## Next (scoped, not started)
 
