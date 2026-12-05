@@ -38,7 +38,7 @@ from pathlib import Path
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 MODEL = "jev-1.13.0"  # pinned, as jev-lab pinned it: thresholds tuned on one version may not hold on the next
 PRICE_PER_MTOK = 0.042  # input; output free (jev-lab, docs.typesafe.ai 2026-09-20)
-MAP_THRESHOLD = 0.45  # src/lib/roadside/survivors.ts
+MAP_THRESHOLD = 0.45  # must equal MAP_THRESHOLD in src/lib/roadside/survivors.ts: the line the map shows, and the tags pass asks only above it
 # Japan's calibration (2026-12-06). The rebuilt question scores higher than
 # September's: on a blind review of 120 central Honshu stops, Jev's raw answer
 # ranked them well (AUC 0.889 against the reviewer) but its 0.45 line passed
@@ -85,6 +85,8 @@ def state_of(r: dict) -> dict:
     if r.get("short"):
         s["wikidata_description"] = r["short"]
     if r.get("extract"):
+        # 600 characters keeps a stop's state about 200 tokens, inside Jev's
+        # state budget and the cost estimate; the lead sentence is what counts.
         s["encyclopedia"] = r["extract"][:600]
     return s
 
@@ -95,9 +97,21 @@ def estimate_tokens(body: dict) -> int:
 
 
 def ledger_usd() -> float:
+    """This work's spend so far. A line that is not JSON (a write cut short) is
+    counted as unknown, which stops the run rather than under-counting."""
     if not LEDGER.exists():
         return 0.0
-    return sum(json.loads(l)["usd"] for l in LEDGER.read_text().splitlines() if l.strip() and json.loads(l).get("label") == LABEL)
+    total = 0.0
+    for line in LEDGER.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            sys.exit(f"{LEDGER} holds a line that is not JSON; check it before spending more")
+        if row.get("label") == LABEL:
+            total += float(row.get("usd", 0))
+    return total
 
 
 class Billing(Exception):
@@ -207,6 +221,8 @@ def run_batches(jev: Jev, items: list, work, write, cap: float, batch: int = 400
 def auc(scores, labels):
     pos = [s for s, l in zip(scores, labels) if l]
     neg = [s for s, l in zip(scores, labels) if not l]
+    if not pos or not neg:
+        return float("nan")  # one class only: AUC is undefined
     return sum((p > n) + 0.5 * (p == n) for p in pos for n in neg) / (len(pos) * len(neg))
 
 
@@ -226,7 +242,8 @@ def spearman(a, b):
     ra, rb = ranks(a), ranks(b)
     ma, mb = sum(ra) / len(ra), sum(rb) / len(rb)
     cov = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
-    return cov / math.sqrt(sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb))
+    den = math.sqrt(sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb))
+    return cov / den if den else float("nan")
 
 
 def main():
@@ -292,6 +309,11 @@ def main():
     def shifted(p):
         return None if p is None else round(min(1.0, max(0.0, p + offset)), 4)
 
+    if not a.dry_run:
+        # A store from before the tag pass, or a fresh one, may lack these.
+        db.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        db.execute("""CREATE TABLE IF NOT EXISTS roadside_tag (stop_id TEXT NOT NULL, tag TEXT NOT NULL, p REAL NOT NULL,
+            scored_at TEXT NOT NULL, PRIMARY KEY (stop_id, tag)) WITHOUT ROWID""")
     if "p_raw" not in {r[1] for r in db.execute("PRAGMA table_info(roadside_stop)")} and not a.dry_run:
         db.execute("ALTER TABLE roadside_stop ADD COLUMN p_raw REAL")  # as store-write.ts adds it
 
