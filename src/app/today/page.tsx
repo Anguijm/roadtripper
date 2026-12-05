@@ -16,6 +16,7 @@ import { feasibility, feasibilityLine } from "@/lib/plan/feasibility";
 import { snapToCity, driveMinutesBetween, driveGraphPaceMinutesPerKm } from "@/lib/atlas/queries";
 import { haversineKm } from "@/lib/routing/polyline";
 import { distanceWords, unitFor } from "@/lib/plan/units";
+import { roadRegionOf } from "@/lib/atlas/road-regions";
 
 interface TodaySearchParams {
   lat?: string;
@@ -190,7 +191,7 @@ export default async function TodayPage({
   // graph's median pace over the straight line, and the sentence says so.
   const destCity = deadline ? (snapToCity(deadline.point)?.city ?? null) : null;
   const daysToDeadline = deadline ? daysUntil(deadline.endDate, todayIso()) : 0;
-  const pace = deadline ? driveGraphPaceMinutesPerKm() : 0;
+  const pace = deadline ? driveGraphPaceMinutesPerKm(roadRegionOf(deadline.point)) : 0;
   const feasibilityFor = (cityId: string): string | null => {
     if (!deadline) return null;
     // No limit has no daily budget to count driving days by, so no line (U53).

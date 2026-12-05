@@ -5,6 +5,7 @@ import type { City } from "@/lib/urban-explorer/cityAtlas";
 import { MAX_REASON_LENGTH, type LiteWaypoint } from "@/lib/routing/scoring";
 import type { NeighborhoodLite } from "@/lib/urban-explorer/types";
 import { WaypointTypeSchema, CityTierSchema } from "@/lib/urban-explorer/cityAtlas";
+import { roadRegionOf, type RoadRegion } from "./road-regions";
 
 /**
  * R1 #2: the atlas is produced by our own export, but "our own" is not the same
@@ -360,7 +361,14 @@ const FALLBACK_PACE_MIN_PER_KM = 0.7355;
  * atlas is read-only for the life of the process, so it cannot go stale.
  * Measured 0.7355 on 2026-09-27, about 82 km/h as the crow flies.
  */
-export function driveGraphPaceMinutesPerKm(): number {
+export function driveGraphPaceMinutesPerKm(region: RoadRegion | null = null): number {
+  // Per road region (U56 J3): Japan's roads are slower than North America's,
+  // and a Japanese pair in the median would move every US estimate. With a
+  // region that has no pairs yet, the whole graph's median stands in.
+  if (region !== null) {
+    const own = regionPaces().get(region);
+    if (own !== undefined) return own;
+  }
   if (pacePerKm !== null) return pacePerKm;
   const rows = atlasDb()
     .prepare<[], { minutes: number; alat: number; alng: number; blat: number; blng: number }>(
@@ -388,6 +396,36 @@ export function driveGraphPaceMinutesPerKm(): number {
   }
   pacePerKm = paces[Math.floor(paces.length / 2)];
   return pacePerKm;
+}
+
+let regionPaceCache: Map<RoadRegion, number> | null = null;
+/** The median minutes per straight kilometre of each road region's own pairs (both ends in it). */
+function regionPaces(): Map<RoadRegion, number> {
+  if (regionPaceCache) return regionPaceCache;
+  const rows = atlasDb()
+    .prepare<[], { minutes: number; alat: number; alng: number; blat: number; blng: number }>(
+      `select t.minutes, a.lat as alat, a.lng as alng, b.lat as blat, b.lng as blng
+         from city_drive_times t
+         join cities a on a.id = t.from_city_id
+         join cities b on b.id = t.to_city_id`
+    )
+    .all();
+  const by = new Map<RoadRegion, number[]>();
+  for (const r of rows) {
+    const a = { lat: r.alat, lng: r.alng }, b = { lat: r.blat, lng: r.blng };
+    const region = roadRegionOf(a);
+    if (region === null || region !== roadRegionOf(b)) continue;
+    const km = haversineKm(a, b);
+    if (!(km > 0)) continue;
+    const list = by.get(region) ?? [];
+    list.push(r.minutes / km);
+    by.set(region, list);
+  }
+  regionPaceCache = new Map([...by].map(([region, paces]) => {
+    paces.sort((x, y) => x - y);
+    return [region, paces[Math.floor(paces.length / 2)]];
+  }));
+  return regionPaceCache;
 }
 
 /** Provenance, so a caller (or a human) can see what built the graph and how
