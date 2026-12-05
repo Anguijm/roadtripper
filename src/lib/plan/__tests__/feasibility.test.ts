@@ -95,7 +95,7 @@ describe("five hand-checked cases on the real graph", () => {
   };
   const line = (cityId: string, daysToDeadline: number, budgetHours: number) => {
     const exact = driveMinutesBetween(cityId, "austin");
-    const toDest = exact ?? haversineKm(city(cityId), city("austin")) * driveGraphPaceMinutesPerKm();
+    const toDest = exact ?? haversineKm(city(cityId), city("austin")) * driveGraphPaceMinutesPerKm("north_america");
     const minutesToCity = driveMinutesBetween("amarillo", cityId);
     if (minutesToCity === null) throw new Error(`no graph row amarillo -> ${cityId}`);
     return feasibilityLine(
@@ -123,7 +123,7 @@ describe("five hand-checked cases on the real graph", () => {
     // straight line about 990 km at the graph's median pace 0.7355 min/km is about 728 minutes,
     // ceil(728/300)=3 driving days on: 5 - 0 - 2 = 3
     expect(driveMinutesBetween("albuquerque", "austin")).toBeNull();
-    const est = haversineKm(city("albuquerque"), city("austin")) * driveGraphPaceMinutesPerKm();
+    const est = haversineKm(city("albuquerque"), city("austin")) * driveGraphPaceMinutesPerKm("north_america");
     expect(est).toBeGreaterThan(690);
     expect(est).toBeLessThan(770);
     expect(line("albuquerque", 5, 5)).toBe("Roughly three nights here and you still make Austin by Oct 14.");
@@ -135,7 +135,7 @@ describe("five hand-checked cases on the real graph", () => {
   });
 
   it("the graph's pace is a road-trip number, not a typo", () => {
-    const pace = driveGraphPaceMinutesPerKm();
+    const pace = driveGraphPaceMinutesPerKm("north_america");
     expect(pace).toBeGreaterThan(0.6);   // faster than 100 km/h straight-line would be suspicious
     expect(pace).toBeLessThan(0.9);      // slower than 67 km/h would be too
   });

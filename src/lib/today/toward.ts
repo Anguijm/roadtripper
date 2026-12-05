@@ -12,6 +12,7 @@ import { placeNameKey } from "@/lib/plan/days";
 import { detourKm, estimateMinutes, inCone } from "@/lib/today/cone";
 import type { LatLng } from "@/lib/plan/types";
 import type { City } from "@/lib/urban-explorer/types";
+import { roadRegionOf, crossesSea } from "@/lib/atlas/road-regions";
 
 /**
  * GET /api/today/toward for the car app (docs/car-api.md, agreed with the
@@ -182,17 +183,28 @@ export function townAt(point: LatLng, cities: readonly City[] = allCities(), rad
 /** The answer for a parsed query; `now` is injectable for tests. */
 export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: number | null, moods: MoodId[], now: Date = new Date()): Promise<TowardApiResponse> {
   const generatedAt = now.toISOString();
-  const cities = allCities();
+  // Towns a car can reach from here only, never across a sea (U56 J3). A
+  // destination named by id is looked up in the whole atlas, so the answer
+  // can still say "unknown" rather than mislead.
+  const all = allCities();
+  const cities = all.filter((c) => !crossesSea(origin, c));
 
   let destCity: City | null;
   let destAt: LatLng;
   if (to.kind === "city") {
-    destCity = cities.find((c) => c.id === to.id) ?? null;
+    destCity = all.find((c) => c.id === to.id) ?? null;
     if (!destCity) return { version: 1, status: "unknown-destination", message: `no atlas town with id "${to.id}"; the ids are in /api/today/towns` };
     destAt = { lat: destCity.lat, lng: destCity.lng };
   } else {
     destCity = townAt(to.at, cities);
     destAt = to.at;
+  }
+
+  // No road reaches a destination across a sea (PR #190 council): say so,
+  // in the answer the car already handles, rather than estimate a drive
+  // over the ocean.
+  if (crossesSea(origin, destAt)) {
+    return { version: 1, status: "unknown-destination", message: `no road from here reaches ${destCity?.name.trim() ?? "that point"}: it is across the sea` };
   }
 
   // Between towns as /api/today (2026-11-14). There, here's town is only the
@@ -207,7 +219,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
   if (plan.reach === "no-graph") return { version: 1, status: "no-graph", generatedAt, here };
   const snapped = here.snapped;
 
-  const pace = driveGraphPaceMinutesPerKm();
+  const pace = driveGraphPaceMinutesPerKm(roadRegionOf(origin));
   const graphMinutes = snapped && destCity ? driveMinutesBetween(here.cityId, destCity.id) : null;
   const driveMinutes = graphMinutes !== null ? Math.round(graphMinutes) : estimateMinutes(haversineKm(origin, destAt), pace);
   const destination: TowardDestination = {

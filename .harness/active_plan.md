@@ -4,42 +4,84 @@
 
 # Active plan — roadtripper
 
-Branch: feat/u56-j2-japan-day-ends
+Branch: feat/u56-j3-japan-drive-times
 
 ## Ship rule (written before the work)
 
-U56 J2 (`gauntlet/specs/U56-japan.md`). A day that ends between towns in
-Japan is named after a Japanese municipality ("near Takayama"), as a US day
-is named from GeoNames, and the credit under the sheet says where the names
-came from. No US day end, name or credit changes.
+U56 J3 (a and b). A straight-line estimate never crosses a sea, and each road region
+gets its own pace, so Japan's pairs (J3b) cannot move a US figure. Found on
+production 2026-12-06: `/api/today?hours=any` from Shizuoka listed Seoul as a
+767-minute drive, then Shanghai, Taipei, Beijing and Kaohsiung. Ship when no
+town across a sea is listed from Japan or the US, and every US figure is
+unchanged. J3b, the Japanese pairs: John's yes through ops ("Yes, about
+$0.13"), one Google matrix request of 25 elements, 2026-12-06 03:26 JST.
 
 ## Done
 
-- `scripts/build-places-jp.mjs` builds `src/lib/plan/places-jp.json` from the
-  Japan extract: `place=city|town|village` with a Latin and a Japanese name,
-  points first, a boundary's centre only where no point of the same name is
-  within 15 km. 1,742 towns (1,730 points, 12 centres). Rows are
-  [name, nameJa, lat, lng]; the Japanese waits for J4 to show.
-- `placesForRoute` reads both lists. `stateFor` (the car's US town list)
-  still reads the US list alone.
-- The credit reads "Town names from OpenStreetMap contributors" (linking
-  openstreetmap.org/copyright, ODbL) when the road's towns are in Japan, and
-  "GeoNames" otherwise.
+- `src/lib/atlas/road-regions.ts`: `north_america` (mainland US, Alaska,
+  Canada, Mexico), `japan` (the four main islands; Hokkaido by ferry is kept
+  in, since a box cannot split the Tsugaru Strait), `hawaii`; anything else
+  none.
+- `driveGraphPaceMinutesPerKm(region)`: the median of the region's own pairs,
+  or the whole graph's while the region has none.
+- `planToday` (between towns and past the graph), `towardAnswer` (the cone's
+  towns; a destination id is still looked up in the whole atlas) and the
+  /today page's deadline pace use the origin's region.
+- `scripts/build-drive-graph.mjs` takes Japan's main islands beside the
+  continental-US box (no effect until it is run in J3b).
+
+- J3b: 16 Japanese pairs in the atlas (Tokyo, Yokohama, Osaka, Kyoto,
+  Fukuoka; Tokyo to Fukuoka is past 650 km). Tokyo to Kyoto 347 min over
+  454 km of road. 0 unroutable, 0 failed; the atlas's US calibration meta
+  is unchanged. Japan's pace: 0.9651 min per straight km; North America's
+  stays 0.7227.
+- Five tests now name North America's pace where they meant it (api,
+  toward, feasibility): with Japan's pairs the whole graph's median moved,
+  and a US figure computed at it would have moved a minute. The app's US
+  figures did not: they use the region's pace.
 
 ## Mutation proofs (each red, each restored and `cmp` same)
 
-1. `placesForRoute` reading the US list only: 1 failed.
-2. The credit always GeoNames: 1 failed.
+1. Between towns without the region filter: 1 failed (Shizuoka lists Seoul).
+2. Past the graph without the region filter: 2 failed.
+3. Hawaii in North America: 1 failed.
+4. Between towns at the whole graph's pace: 3 failed (full suite, green
+   before and after).
+5. A region's pace counting pairs that leave the region: SURVIVES, and is
+   equivalent on today's data: the graph holds no pair across regions
+   (checked: 0), and the builder cannot make one (boxes an ocean apart,
+   pairs within 650 km). Kept as a guard. An earlier run of 4 and 5 had
+   shown "red" only because two unrelated tests were failing at the time;
+   rerun on a green suite, these are the true results.
 
-## No critic, no live run
+The toward list's filter has no test that a mutant would fail: its cone
+already keeps cross-sea towns out (Shizuoka to Fukuoka via Seoul is 1,710 km
+against a 937 km cone). It is there for a destination across a sea.
 
-A Japanese trip cannot be planned yet (the search takes Japan in J4), so no
-screen a person can reach changes; the US credit is pinned unchanged by the
-same test. J4 carries the critic round for Japan's screens.
+## Council round 1 (#190): CONDITIONAL, advisory; both applied
 
-Cost: none.
+- A destination across a sea (the car in Japan, toward Seattle) now answers
+  `unknown-destination`, "no road from here reaches Seattle: it is across the
+  sea", the answer the car already handles; docs/car-api.md says so.
+- The boxes say how they were chosen and how to tune them, and that Japan's
+  box is the graph builder's.
+- And one change of my own: an origin outside every known region (between
+  Paris and Brussels) keeps its estimates as before, rather than losing
+  them all. `crossesSea` is true only when both ends are in known, different
+  regions.
+- Mutation proofs: the cross-sea destination estimated: 1 failed; an unknown
+  region losing its estimates: 1 failed. Each restored, `cmp` same.
 
-Weakest part: every city, town and village (Tokyo's 23 wards among them) is
-a day-end name, but a big rural municipality (a "town" can be 500 square
-kilometres) may be named after a centre 20 km off the road; the 25 km
-on-road buffer is the US one, untested on Japan's roads until J4.
+## Live check after merge
+
+`/api/today?hours=any&lat=34.97&lng=138.38` on production: only Japanese towns
+(before: Seoul 767, Shanghai 1175, Taipei 1413, Beijing 1453, Kaohsiung 1609).
+
+Cost: one Google Routes matrix request, 25 elements (about $0.13 by the
+published rate; John's yes via ops).
+
+Weakest part: the region boxes are boxes. Hokkaido is one region with Honshu
+though a car needs a ferry, and Mexico's south and Central America share
+North America's box. The per-region pace cannot be proved different from
+the global one on today's data, and mutant 5 survives because no pair
+crosses a region yet.

@@ -121,11 +121,18 @@ db.exec(`
 // ocean between it has no drive time. It also clips a sliver of southern Canada
 // and northern Mexico, which is harmless because those cities are not in the
 // atlas. Widen it only if the atlas gains drivable cities outside it.
+//
+// Japan's main islands too (U56 J3, 2026-12-06): lat 30.9 to 45.6, lng 129.4
+// to 146, the `japan` road region of src/lib/atlas/road-regions.ts, which
+// leaves out Okinawa, Tsushima and the Goto islands (no road reaches them).
+// Japan and the US are an ocean apart, so no pair joins them; Seoul (126.98 E)
+// is outside the box, so no pair crosses the Korea Strait either.
 const cities = db.prepare(
   `select id, name, lat, lng from cities
-    where lat between 24 and 50 and lng between -125 and -66`
+    where (lat between 24 and 50 and lng between -125 and -66)
+       or (lat between 30.9 and 45.6 and lng between 129.4 and 146)`
 ).all();
-console.log(`continental US cities in atlas: ${cities.length}`);
+console.log(`continental US and Japan cities in atlas: ${cities.length}`);
 
 // ---------------------------------------------------------------------------
 // Resume by default.

@@ -165,7 +165,7 @@ describe("towardAnswer between towns (the car's request, 2026-11-14)", () => {
     const louisville = allCities().find((c) => c.id === "louisville")!;
     // Not Dayton's graph minutes to Louisville (149), which would leave out the 80 to Dayton.
     expect(a.destination).toMatchObject({ cityId: "louisville", estimated: true, withinToday: true });
-    expect(a.destination.driveMinutes).toBe(estimateMinutes(haversineKm(NEAR_LIMA_OHIO, louisville), driveGraphPaceMinutesPerKm()));
+    expect(a.destination.driveMinutes).toBe(estimateMinutes(haversineKm(NEAR_LIMA_OHIO, louisville), driveGraphPaceMinutesPerKm("north_america")));
     const towns = a.stops.filter((s) => s.type === "town");
     expect(towns.map((t) => t.name)).toEqual(expect.arrayContaining(["Dayton", "Cincinnati", "Louisville"]));
     // Toledo is as near but behind.

@@ -249,6 +249,12 @@ capped at 15.
 400, 429, 500 as /api/today
 ```
 
+`unknown-destination` also answers a destination across a sea from the car
+(U56, 2026-12-06): the car in Japan, the destination in North America, or
+the other way. The message says so ("no road from here reaches Toledo: it is
+across the sea"). Estimates never cross a sea either: road regions are North
+America, Japan's main islands and Hawaii (src/lib/atlas/road-regions.ts).
+
 `arrived`: here is within 15 km of the destination, or both are the same
 atlas town while `here.snapped` (then ask `/api/today` for the town's own
 list). Between towns, the destination being the nearest town is not

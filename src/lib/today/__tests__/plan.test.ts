@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { planToday, NEAREST_TOWN_MAX_KM, GRAPH_NEIGHBOURHOOD_KM } from "../plan";
 import { allCities, driveGraphPaceMinutesPerKm, driveTimesFrom, haversineKm, SNAP_RADIUS_KM } from "@/lib/atlas/queries";
 import { formatDrive, aboutMinutes, hoursFrom, pointFrom, placeNameFrom, DEFAULT_HOURS, MAX_PLACE_NAME_LENGTH } from "../presets";
+import { roadRegionOf } from "@/lib/atlas/road-regions";
 
 // Real atlas, real graph. These are the numbers the screen shows.
 const DOWNTOWN_AMARILLO = { lat: 35.2073, lng: -101.8338 };
@@ -65,7 +66,7 @@ describe("planToday between towns (the car's request, 2026-11-14)", () => {
     expect(plan.reach).toBe("between");
     expect(plan.here?.city.id).toBe("dayton");
     expect(plan.here?.distanceKm).toBeGreaterThan(SNAP_RADIUS_KM);
-    const pace = driveGraphPaceMinutesPerKm();
+    const pace = driveGraphPaceMinutesPerKm("north_america");
     // Every town within four hours by the estimate, and only those: not the
     // graph's neighbours of Dayton, which is 80 minutes away.
     const expected = allCities().filter((c) => haversineKm(NEAR_LIMA_OHIO, c) * pace <= 240).map((c) => c.id).sort();
@@ -143,7 +144,7 @@ describe("planToday past the drive graph (the car's longer days, 2026-11-14)", (
 
   it("adds towns past 650 km with an estimate from the point, on ten hours from Detroit", () => {
     const plan = planToday(DETROIT, 10, { beyondGraph: true });
-    const pace = driveGraphPaceMinutesPerKm();
+    const pace = driveGraphPaceMinutesPerKm("north_america");
     const nashville = plan.reachable.find((r) => r.city.id === "nashville");
     expect(nashville).toMatchObject({ estimated: true });
     expect(nashville!.oneWayDriveMinutes).toBeCloseTo(haversineKm(DETROIT, nashville!.city) * pace, 6);
@@ -160,10 +161,12 @@ describe("planToday past the drive graph (the car's longer days, 2026-11-14)", (
     expect(plan.reachable.filter((r) => !r.estimated)).toEqual(page.reachable);
   });
 
-  it("with no limit, holds every town past 650 km and every graph row", () => {
+  it("with no limit, holds every town past 650 km that a car can reach, and every graph row", () => {
     const plan = planToday(DETROIT, Infinity, { beyondGraph: true });
     const ids = new Set(plan.reachable.map((r) => r.city.id));
-    for (const c of allCities()) if (beyond(c.id)) expect(ids.has(c.id)).toBe(true);
+    // Every town past the graph on land a car can drive to; none across a
+    // sea (U56 J3: from Japan, no-limit had listed Seoul and Shanghai).
+    for (const c of allCities()) if (beyond(c.id)) expect(ids.has(c.id)).toBe(roadRegionOf(c) === "north_america");
     expect(plan.reachable.filter((r) => !r.estimated).length).toBe(planToday(DETROIT, Infinity).reachable.length);
     // Infinity reaches SQLite as a bound: every graph row, as a finite bound gives.
     expect(planToday(DETROIT, Infinity).reachable.length).toBe(driveTimesFrom("detroit", 1e9).length);
