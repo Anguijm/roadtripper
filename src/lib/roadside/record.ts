@@ -11,6 +11,7 @@
 import { z } from "zod/v4";
 import { MAX_REASON_LENGTH } from "@/lib/routing/scoring";
 import { clip } from "./text";
+import { inRegion } from "./regions";
 
 /**
  * 200 is the same bound the saved-trip schema puts on a city or place name
@@ -188,7 +189,12 @@ export function detailFromTags(tags: Record<string, string> | null | undefined =
   return null;
 }
 
-/** Hiragana, katakana or a CJK ideograph: a name written in Japanese. */
+/**
+ * Hiragana and katakana (U+3040 to U+30FF), CJK Extension A and the unified
+ * ideographs (U+3400 to U+9FFF): a name written in Japanese. Chinese and
+ * Korean hanja also fall in the ideograph range; inside Japan's extract
+ * that is a Japanese name in practice.
+ */
 const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff]/;
 export function hasJapanese(s: string | undefined): boolean {
   return JAPANESE.test(s ?? "");
@@ -251,10 +257,16 @@ function japaneseInstitution(tags: Record<string, string>): boolean {
  * no US stop's name moves. For a Japanese one, the first Latin name of
  * `name:en`, `name:ja-Latn` and `name:ja_rm` leads; with none, the
  * Japanese stands alone (romaji is an open question in the U56 spec).
+ * Inside Japan, a place whose `name` is already Latin keeps it and takes
+ * its Japanese from `name:ja` (573 such in the 2026-12-05 extract; PR #187
+ * council). Outside Japan `name:ja` is ignored, so no US stop gains one.
  */
-export function namesFromTags(tags: Record<string, string>): { name: string; nameJa: string | null } {
+export function namesFromTags(tags: Record<string, string>, inJapan = false): { name: string; nameJa: string | null } {
   const local = (tags.name ?? "").trim().slice(0, MAX_TEXT);
-  if (!hasJapanese(local)) return { name: local, nameJa: null };
+  if (!hasJapanese(local)) {
+    const ja = (tags["name:ja"] ?? "").trim().slice(0, MAX_TEXT);
+    return { name: local, nameJa: inJapan && local !== "" && hasJapanese(ja) ? ja : null };
+  }
   const latin = ["name:en", "name:ja-Latn", "name:ja_rm"]
     .map((k) => (tags[k] ?? "").trim())
     .find((v) => v !== "" && !hasJapanese(v));
@@ -305,11 +317,11 @@ export function kindFromTags(tags: Record<string, string>): RoadsideKind | null 
  */
 export function fromOsmElement(el: OsmElement): RoadsideStop | null {
   const tags = el.tags ?? {};
-  const { name, nameJa } = namesFromTags(tags);
-  if (!name) return null;
   const lat = el.type === "node" ? el.lat : el.center?.lat;
   const lng = el.type === "node" ? el.lon : el.center?.lon;
   if (typeof lat !== "number" || typeof lng !== "number") return null;
+  const { name, nameJa } = namesFromTags(tags, inRegion("jp", lat, lng));
+  if (!name) return null;
   const kind = kindFromTags(tags);
   if (!kind) return null;
   const parsed = RoadsideStopSchema.safeParse({

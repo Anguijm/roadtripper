@@ -47,6 +47,22 @@ own PR, once this code is deployed, so the live site can read the new kinds.
 7. Japanese text accepted as a Latin name: 1 failed.
 8. Institutions not refused: 1 failed.
 9. No migration of an old store: 1 failed.
+10. After the council (#187): `name:ja` taken outside Japan too: 1 failed.
+11. `name:ja` never taken: 1 failed.
+
+## Council round 1 (#187): BLOCK, advisory
+
+- Applied: a Japanese place whose `name` is Latin takes its Japanese from
+  `name:ja`, inside Japan only (573 in the extract), and the regex ranges are
+  explained.
+- Declined, with evidence:
+  - "name_ja is dropped when read back": nothing reads it yet (grep finds
+    `name_ja` only in record.ts and store-write.ts); J4 adds the read.
+  - "describe hardcodes nameJa: null": the describe pass only runs
+    `UPDATE ... SET short, extract, url, described_at`, so the in-memory
+    field is never written.
+  - The JAPAN_BOX comment: its doc comment already names the corners, and
+    the regions tests pin them.
 
 ## No critic, no live run
 

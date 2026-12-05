@@ -69,6 +69,15 @@ describe("names in English with the Japanese beside them", () => {
     expect(namesFromTags({ name: "道の駅はなわ" })).toEqual({ name: "道の駅はなわ", nameJa: null });
   });
 
+  it("inside Japan, keeps a Latin name and takes the Japanese from name:ja; outside Japan, ignores name:ja", () => {
+    const tags = { name: "Michi-no-Eki Kawaba", "name:ja": "道の駅 川場田園プラザ", highway: "services" };
+    expect(namesFromTags(tags, true)).toEqual({ name: "Michi-no-Eki Kawaba", nameJa: "道の駅 川場田園プラザ" });
+    expect(namesFromTags(tags, false)).toEqual({ name: "Michi-no-Eki Kawaba", nameJa: null });
+    const at = (lat: number, lon: number): OsmElement => ({ type: "node", id: 1, lat, lon, tags: { name: "Little Tokyo", "name:ja": "リトル・トーキョー", tourism: "attraction" } });
+    expect(fromOsmElement(at(34.05, -118.24))).toMatchObject({ name: "Little Tokyo", nameJa: null });
+    expect(fromOsmElement(at(35.68, 139.76))).toMatchObject({ name: "Little Tokyo", nameJa: "リトル・トーキョー" });
+  });
+
   it("leaves every non-Japanese name exactly as it was (US control)", () => {
     expect(namesFromTags({ name: "Cadillac Ranch", "name:en": "Something Else" })).toEqual({ name: "Cadillac Ranch", nameJa: null });
     expect(hasJapanese("Montréal")).toBe(false);
