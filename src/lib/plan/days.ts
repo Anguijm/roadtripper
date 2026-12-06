@@ -413,7 +413,10 @@ export function placeNameKey(name: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ")
+    // Kana (full and half width) and kanji are kept (U56): stripped, every Japanese-only name was
+    // the same empty key, and a day's list kept one of them (about 600 stops
+    // hidden on Tokyo to Kyoto).
+    .replace(/[^a-z0-9\u3040-\u30ff\u3400-\u9fff\uff66-\uff9d]+/g, " ")
     .trim()
     .replace(/^the /, "");
 }

@@ -329,3 +329,16 @@ describe("a day's frame on the map", () => {
     expect(boundsOf([])).toBeNull();
   });
 });
+
+// U56: a Japanese-only name is a key of its own. Stripped to Latin letters,
+// every one was the same empty key, and a day's list kept one of them
+// (about 600 stops hidden on Tokyo to Kyoto).
+describe("a Japanese-only name in a day's list", () => {
+  it("keeps two different Japanese names, and folds the same one twice", () => {
+    const got = uniqueByName([{ name: "白骨温泉" }, { name: "草津温泉" }, { name: "白骨温泉" }]);
+    expect(got.map((p) => p.name)).toEqual(["白骨温泉", "草津温泉"]);
+    expect(placeNameKey("白骨温泉")).not.toBe(placeNameKey("草津温泉"));
+    // Half-width katakana too (council on #195).
+    expect(placeNameKey("ｶﾌｪ")).not.toBe(placeNameKey("ﾊﾟﾝ"));
+  });
+});

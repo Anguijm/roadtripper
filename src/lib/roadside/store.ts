@@ -18,6 +18,7 @@ import { roadsideAlong, type RoadsideMarker } from "./along";
 import { MAP_THRESHOLD, RoadsideSurvivorSchema, type RoadsideSurvivor } from "./survivors";
 import { ROADSIDE_TAGS, type TagScores } from "./tags";
 import { readableDetail } from "./text";
+import { tidyJapanStop, oneEachInJapan, samePlaceOnceInJapan } from "./japan-tidy";
 
 /**
  * The main checkout's directory when `cwd` is a linked git worktree, else
@@ -163,7 +164,7 @@ export function closeRoadsideStores(): void {
   handles.clear();
 }
 
-type Row = { id: string; name: string; name_ja: string | null; lat: number; lng: number; kind: string; p: number; short: string | null; extract: string | null; detail: string | null; url: string | null };
+type Row = { id: string; name: string; name_ja: string | null; name_romaji: string | null; wikidata: string | null; lat: number; lng: number; kind: string; p: number; short: string | null; extract: string | null; detail: string | null; url: string | null };
 
 
 /**
@@ -219,14 +220,24 @@ function hasTagTable(db: Database.Database): boolean {
  * handle as `hasTagTable` is. The store live before U56 has none, and a
  * SELECT naming it would fail every read; then every stop's `nameJa` is null.
  */
-const nameJaSeen = new WeakMap<Database.Database, boolean>();
-function nameJaColumn(db: Database.Database): string {
-  let has = nameJaSeen.get(db);
-  if (has === undefined) {
-    has = (db.prepare("PRAGMA table_info(roadside_stop)").all() as Array<{ name: string }>).some((c) => c.name === "name_ja");
-    nameJaSeen.set(db, has);
+const columnsSeen = new WeakMap<Database.Database, ReadonlySet<string>>();
+function optionalColumn(db: Database.Database, column: "name_ja" | "name_romaji" | "wikidata"): string {
+  let cols = columnsSeen.get(db);
+  if (cols === undefined) {
+    cols = new Set((db.prepare("PRAGMA table_info(roadside_stop)").all() as Array<{ name: string }>).map((c) => c.name));
+    columnsSeen.set(db, cols);
   }
-  return has ? "name_ja" : "NULL AS name_ja";
+  return cols.has(column) ? column : `NULL AS ${column}`;
+}
+
+/**
+ * The columns every survivor read selects. `name_romaji` (U56, the Japan
+ * tidy-up) is written by scripts/osm/romanize-jp.py and is absent from a store
+ * built before it, as `name_ja` is from one built before U56; both read as
+ * NULL there.
+ */
+function survivorColumns(db: Database.Database): string {
+  return `id, name, ${optionalColumn(db, "name_ja")}, ${optionalColumn(db, "name_romaji")}, ${optionalColumn(db, "wikidata")}, lat, lng, kind, p, short, extract, detail, url`;
 }
 
 /** The eighteen tags as a set, so an unknown row from the table is dropped rather than typed away. */
@@ -312,18 +323,25 @@ export function survivorsAlongRoute(db: Database.Database, route: LatLng[], thre
   if (route.length < 2) return [];
   const tiles = corridorTiles(route, { bufferKm });
   const q = db.prepare(`
-    SELECT id, name, ${nameJaColumn(db)}, lat, lng, kind, p, short, extract, detail, url FROM roadside_stop
+    SELECT ${survivorColumns(db)} FROM roadside_stop
     WHERE p >= ? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`);
-  const byId = new Map<string, RoadsideSurvivor>();
+  const byId = new Map<string, Row>();
   for (const t of tiles) {
     for (const r of q.all(threshold, t.box.minLat, t.box.maxLat, t.box.minLng, t.box.maxLng) as Row[]) {
-      if (byId.has(r.id)) continue;
-      const survivor = survivorFromRow(r);
-      if (survivor) byId.set(r.id, survivor);
+      if (!byId.has(r.id)) byId.set(r.id, r);
+    }
+  }
+  const wikidataOf = new Map<string, string | null>();
+  const survivors: RoadsideSurvivor[] = [];
+  for (const r of byId.values()) {
+    const s = survivorFromRow(r);
+    if (s) {
+      survivors.push(s);
+      wikidataOf.set(s.id, r.wikidata ?? null);
     }
   }
   // Tags after the corridor narrows, never before: see `tagScoresByStop`.
-  return withTagScores(db, roadsideAlong([...byId.values()], route, bufferKm));
+  return withTagScores(db, onePerPlace(roadsideAlong(survivors, route, bufferKm), wikidataOf));
 }
 
 /**
@@ -338,8 +356,13 @@ export function survivorsAlongRoute(db: Database.Database, route: LatLng[], thre
  * one-word tag is never the whole line about a place.
  */
 function survivorFromRow(r: Row): RoadsideSurvivor | null {
+  // Japan's stops tidied as they are read (japan-tidy.ts): a signboard is
+  // dropped, a Japanese-only name shows its romanization, a 道の駅 is a
+  // roadside station. Every other stop passes through unchanged.
+  const tidy = tidyJapanStop({ name: r.name, nameJa: r.name_ja ?? null, nameRomaji: r.name_romaji ?? null, kind: r.kind, lat: r.lat, lng: r.lng });
+  if (!tidy) return null;
   const about = r.extract?.trim() || r.short?.trim() || readableDetail(r.detail);
-  const parsed = RoadsideSurvivorSchema.safeParse({ id: r.id, name: r.name, nameJa: r.name_ja ?? null, lat: r.lat, lng: r.lng, kind: r.kind, p: r.p, about, url: r.url });
+  const parsed = RoadsideSurvivorSchema.safeParse({ id: r.id, name: tidy.name, nameJa: tidy.nameJa, lat: r.lat, lng: r.lng, kind: tidy.kind, p: r.p, about, url: r.url });
   return parsed.success ? parsed.data : null;
 }
 
@@ -353,18 +376,35 @@ export function survivorsInCone(db: Database.Database, from: LatLng, to: LatLng,
   const box = coneBox(from, to, reachKm);
   if (!box) return [];
   const q = db.prepare(`
-    SELECT id, name, ${nameJaColumn(db)}, lat, lng, kind, p, short, extract, detail, url FROM roadside_stop
+    SELECT ${survivorColumns(db)} FROM roadside_stop
     WHERE p >= ? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`);
   const out: RoadsideMarker[] = [];
+  const wikidataOf = new Map<string, string | null>();
   for (const r of q.all(threshold, box.minLat, box.maxLat, box.minLng, box.maxLng) as Row[]) {
     const at = { lat: r.lat, lng: r.lng };
     const km = haversineKm(from, at);
     if (km > reachKm || !inCone(from, to, at)) continue;
     const survivor = survivorFromRow(r);
-    if (survivor) out.push({ ...survivor, alongKm: km });
+    if (survivor) {
+      out.push({ ...survivor, alongKm: km });
+      wikidataOf.set(survivor.id, r.wikidata ?? null);
+    }
   }
   // Tags after the cone narrows, never before, as along a route.
-  return withTagScores(db, out);
+  return withTagScores(db, onePerPlace(out, wikidataOf));
+}
+
+/**
+ * One row per place in Japan (japan-tidy.ts), folded only among the rows that
+ * are shown: after the tidy and after the exact test against the road or the
+ * cone (council on #195). Folded earlier, a place could vanish when its
+ * strongest row was a signboard the tidy drops, or lay in the query's box but
+ * off the road while a weaker row of the same Wikidata item was on it (the
+ * Nakasendo is one item over many segments).
+ */
+function onePerPlace(rows: readonly RoadsideMarker[], wikidataOf: ReadonlyMap<string, string | null>): RoadsideMarker[] {
+  const kept = new Set(oneEachInJapan(rows.map((m) => ({ id: m.id, lat: m.lat, lng: m.lng, p: m.p, wikidata: wikidataOf.get(m.id) ?? null }))).map((x) => x.id));
+  return samePlaceOnceInJapan(rows.filter((m) => kept.has(m.id)));
 }
 
 let warnedMissing = false;

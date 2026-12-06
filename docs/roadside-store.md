@@ -48,6 +48,22 @@ laptop (John's choice, 2026-12-06, after a local 4B model agreed with Jev only
 - The build refuses Japanese institutions, routes and everyday commerce on
   Wikidata by rule (record.ts): of the US's equivalents the model passed
   almost none, and the review called every one "never a stop".
+- **Romanized names** (John's choice, 2026-12-06: "label them but also
+  romanize the name"). After every Japan build, run
+  `~/.venvs/roadtripper-romaji/bin/python -I scripts/osm/romanize-jp.py`
+  (set up once with `python3 -m venv ~/.venvs/roadtripper-romaji &&
+  ~/.venvs/roadtripper-romaji/bin/pip install pykakasi==2.3.0`; GPL-3.0, a
+  build tool only, never in the app). It fills `name_romaji` for every Japan
+  stop whose name is Japanese alone, and `romaji_from` says how: `reading`
+  (OpenStreetMap's own kana reading, exact), `kana` (a name in kana alone,
+  exact) or `dictionary` (pykakasi's reading of kanji, which can be wrong for
+  an unusual place name). A column of its own, never `name`: the store keeps
+  a score only while a stop's name and kind are unchanged (store-write.ts),
+  so a rewritten name would need a paid re-score.
+- **Tidied at read time** (src/lib/roadside/japan-tidy.ts, Japan only):
+  signboards dropped, a Japanese-only name shown romanized with the Japanese
+  beside it, every 道の駅 a roadside station named "Roadside Station X", and
+  one row per Wikidata item, the strongest.
 
 ## Deploy
 
@@ -67,7 +83,7 @@ not in git. So the build fetches it:
    asset, rename the kept one back to `roadside.sqlite`, and revert the checksum commit
    in a PR; App Hosting rebuilds from that. The US-only store live until the Japan
    publish (2026-12-06, sha256 `899ecaa3…`) is kept that way as
-   `roadside-us-2026-10-06.sqlite`. Between the upload and the checksum's merge, a build
+   `roadside-us-2026-10-06.sqlite`. The US and Japan store live until the Japan tidy-up (2026-12-06, sha256 `ca11ba13…`) is kept the same way as `roadside-japan-2026-12-06.sqlite`. Between the upload and the checksum's merge, a build
    of `main` would refuse the new file and deploy without stops, so merge the checksum
    straight after.
 2. `bun run build` runs `scripts/fetch-roadside-store.mjs` first: if `data/roadside.sqlite`
