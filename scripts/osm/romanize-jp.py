@@ -93,7 +93,14 @@ ON_SHAPES = [
 
 def on_reading(ch: str) -> str | None:
     """A kanji's Sino-Japanese reading from pykakasi's own list of its
-    readings (常: つね, じょう, とこ, とき; this picks じょう), or None."""
+    readings (常: つね, じょう, とこ, とき; this picks じょう), or None.
+
+    A best-effort guess, and it says so: pykakasi does not mark which of a
+    kanji's readings are Sino and which native, so this goes by shape, and a
+    kanji with two Sino readings takes the first of the best-shaped tier,
+    which can be the wrong one (清 gives しん where 清観寺 is Seikan-ji). A
+    native reading with a Sino shape (かち, いき) is tried only after every
+    better-shaped one. The Japanese beside the name stays the authority."""
     readings = [r for r, _ in (KANWA.load(ch) or {}).get(ch, [])]
     for shape in ON_SHAPES:
         for r in readings:
@@ -111,7 +118,10 @@ def temple(text: str) -> str:
     """A temple's name read the Sino-Japanese way, as temple names are
     (成勝寺 Josho-ji, not "Sei Kachi-ji"), when the dictionary does not know
     the temple as one word; one it knows keeps its reading (清水寺
-    Kiyomizu-dera, 金閣寺 Kinkaku-ji). The one or two kanji before 寺 or 院."""
+    Kiyomizu-dera, 金閣寺 Kinkaku-ji). The one or two kanji before 寺 or 院:
+    a temple's own name is nearly always two (成勝, 天昌) or one, and what
+    comes before them is a place or a sect (浄土宗 大本山 増上寺), read as
+    the rest of the name is, not the Sino way."""
     m = re.search(r"([\u3400-\u9fff]{1,2})([寺院])$", text)
     if not m:
         return text
@@ -133,6 +143,8 @@ def town_stems() -> list[tuple[str, str]]:
     """Town names the dictionary misreads (山北 "Sanpoku", the town of Yamakita):
     the day-end list's OpenStreetMap English instead, longest first. Only where
     the dictionary disagrees, so a name it reads right is left to it."""
+    # The same file and rows as castle_towns: [English, Japanese, lat, lng].
+    # Missing or unreadable, no town is fixed and the dictionary reads them all.
     try:
         rows = json.load(open("src/lib/plan/places-jp.json", encoding="utf-8"))
     except OSError:
@@ -208,6 +220,10 @@ TOWNS: list[tuple[str, str]] = []
 def castle_towns() -> set[str]:
     """Towns whose name ends in 城 (新城 Shinshiro, 安城 Anjo): there the
     城 is not a castle (critic, 2026-12-06: "Mokkuru Shin Castle")."""
+    # src/lib/plan/places-jp.json, the day-end towns (scripts/build-places-jp.mjs):
+    # rows of [English "Shinshiro, Aichi", Japanese "新城市", lat, lng], read
+    # from the repo root. Missing or unreadable, no town is spared: castles
+    # are then read as castles everywhere, as before this rule.
     try:
         rows = json.load(open("src/lib/plan/places-jp.json", encoding="utf-8"))
     except OSError:
