@@ -9,6 +9,7 @@ import { MOODS, type MoodId } from "@/lib/roadside/tags";
 import { kindWord } from "@/lib/plan/words";
 import { rowBadges } from "@/lib/plan/badges";
 import { waypointCoords } from "@/lib/atlas/queries";
+import { townNameJa } from "@/lib/atlas/towns-ja";
 import type { LatLng } from "@/lib/plan/types";
 import type { RadialCandidate } from "@/lib/routing/radial";
 
@@ -57,6 +58,8 @@ export interface TodayApiTown {
   estimated: boolean;
   /** The atlas's country ("Canada"); compare with `here.country` to label a town across a border (v1 addition, U52). */
   country: string;
+  /** The town's official Japanese name for a town in Japan ("横浜市"), else null (v1 addition, U56, the car's ask of 2026-12-06); as on toward rows. */
+  nameJa: string | null;
   places: TodayApiPlace[];
 }
 
@@ -67,13 +70,24 @@ export interface TodayApiTown {
  * far, up to 650 km), it can be a row itself, and every minute is an estimate
  * from your position. Shared by /api/today and /api/today/toward.
  */
-export type TodayHere = { cityId: string; name: string; lat: number; lng: number; distanceKm: number; country: string; snapped: boolean };
+export type TodayHere = {
+  cityId: string;
+  name: string;
+  /** The town's Japanese for a town in Japan ("東京都"), else null (v1 addition, U56). */
+  nameJa: string | null;
+  lat: number;
+  lng: number;
+  distanceKm: number;
+  country: string;
+  snapped: boolean;
+};
 type Here = TodayHere;
 
 export function hereOf(here: NonNullable<TodayPlan["here"]>, reach: TodayReach): TodayHere {
   return {
     cityId: here.city.id,
     name: here.city.name,
+    nameJa: townNameJa(here.city.id),
     lat: here.city.lat,
     lng: here.city.lng,
     distanceKm: Math.round(here.distanceKm * 10) / 10,
@@ -157,7 +171,7 @@ export async function todayAnswer(origin: LatLng, hours: number | null, moods: M
     const r = byId.get(cityId);
     if (!r) return [];
     const { city } = r;
-    return [{ id: cityId, name: cityName, lat: city.lat, lng: city.lng, driveMinutes: Math.round(r.oneWayDriveMinutes), estimated: r.estimated, country: city.country ?? "", places }];
+    return [{ id: cityId, name: cityName, lat: city.lat, lng: city.lng, driveMinutes: Math.round(r.oneWayDriveMinutes), estimated: r.estimated, country: city.country ?? "", nameJa: townNameJa(cityId), places }];
   });
 
   return {

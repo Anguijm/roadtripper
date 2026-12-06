@@ -33,13 +33,13 @@ GET https://roadtripper--roadtripper-planner.us-central1.hosted.app/api/today?la
   "status": "ok",
   "generatedAt": "2026-11-10T01:07:04.864Z",
   "origin": { "lat": 41.2565, "lng": -95.9345 },
-  "here": { "cityId": "omaha", "name": "Omaha", "lat": 41.2565, "lng": -95.9345, "distanceKm": 0, "country": "United States", "snapped": true },
+  "here": { "cityId": "omaha", "name": "Omaha", "nameJa": null, "lat": 41.2565, "lng": -95.9345, "distanceKm": 0, "country": "United States", "snapped": true },
   "hours": 4,
   "moods": ["history"],
   "placesComplete": true,
   "towns": [
     {
-      "id": "lincoln-ne", "name": "Lincoln", "lat": 40.8136, "lng": -96.7026, "driveMinutes": 51, "estimated": false, "country": "United States",
+      "id": "lincoln-ne", "name": "Lincoln", "lat": 40.8136, "lng": -96.7026, "driveMinutes": 51, "estimated": false, "country": "United States", "nameJa": null,
       "places": [
         { "id": "lincoln-ne-downtown-...-mosaic-floor", "name": "Nebraska State Capitol Mosaic Floor",
           "lat": 40.8079, "lng": -96.7003, "kind": "Culture", "line": "Inside the magnificent ...", "badge": "pick" }
@@ -58,6 +58,12 @@ GET https://roadtripper--roadtripper-planner.us-central1.hosted.app/api/today?la
   differs from `here.country` is across a border; the web app says
   "in Canada" beside its name, and the car app labels it the same way
   (John's choice: label, not hide).
+- `nameJa` on each town and on `here` (added 2026-12-06, U56, the car's ask,
+  non-breaking): the town's official Japanese name from OpenStreetMap for a
+  town in Japan ("Yokohama" / "横浜市", "Tokyo" / "東京都"), else null. The
+  same field on `/api/today/toward`'s `here`, its `destination` (null
+  whenever `destination.cityId` is null) and its rows. Not on
+  `/api/today/towns`.
 - `places`: up to 5 per town (`TOP_WAYPOINTS_PER_CITY`), ranked by the moods
   as the page ranks them. `kind` is the web app's word. `line` is one or two
   sentences or null; **untrusted model text, render as plain text only**.
