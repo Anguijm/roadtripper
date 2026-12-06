@@ -240,8 +240,10 @@ capped at 15.
     On a `stop` row in Japan whose `name` is English or romanised, it is
     the Japanese name ("name": "Ashitaka P.A.", "nameJa": "愛鷹PA (下り)"),
     for showing beside the name so a sign can be matched. Null on every US
-    row, and on a Japanese stop with no Latin name (then `name` is already
-    the Japanese). On a `town` row in Japan (since U56 J4b) it is the town's
+    row. A stop the map names only in Japanese (since #195, 2026-12-06) has
+    a romanized `name` with the Japanese in `nameJa` ("Roadside Station
+    Kusatsu" / "道の駅草津"); the romanization is often a dictionary's
+    reading and can be off, so `nameJa` is the one to match to a sign. On a `town` row in Japan (since U56 J4b) it is the town's
     official Japanese name from OpenStreetMap ("name": "Yokohama",
     "nameJa": "横浜市"; Tokyo is "東京都"); null on every US town.
   - `isDestination`: true on one town row when the destination is an atlas
