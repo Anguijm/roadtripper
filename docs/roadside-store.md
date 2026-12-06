@@ -83,7 +83,7 @@ not in git. So the build fetches it:
    asset, rename the kept one back to `roadside.sqlite`, and revert the checksum commit
    in a PR; App Hosting rebuilds from that. The US-only store live until the Japan
    publish (2026-12-06, sha256 `899ecaa3…`) is kept that way as
-   `roadside-us-2026-10-06.sqlite`. Between the upload and the checksum's merge, a build
+   `roadside-us-2026-10-06.sqlite`. The US and Japan store live until the Japan tidy-up (2026-12-06, sha256 `ca11ba13…`) is kept the same way as `roadside-japan-2026-12-06.sqlite`. Between the upload and the checksum's merge, a build
    of `main` would refuse the new file and deploy without stops, so merge the checksum
    straight after.
 2. `bun run build` runs `scripts/fetch-roadside-store.mjs` first: if `data/roadside.sqlite`

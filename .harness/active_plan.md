@@ -89,6 +89,15 @@ backlog: temple names read the native way (常勝寺 "Sei Kachi-ji"); 城 as
 (木曽岬 after a ";"); PA, P.A. and Parking Area three ways; "in Tokyo,
 Tokyo"; and the store's data (duplicates, town points, typos).
 
+## Publish (John's tap "Publish now", 2026-12-06)
+
+Checked before the upload against the live store (the 11:50 snapshot,
+sha256 ca11ba13): all 406,560 stops identical in every old column, all
+818,658 tags identical; new are `name_romaji` and `romaji_from` (55,015
+rows, all in Japan) and the meta key `romanized:jp`. Uploaded 15:57:52
+(sha256 5bd824e8, 214 MB). Rollback: the live store kept on the release as
+`roadside-japan-2026-12-06.sqlite`.
+
 Cost: none in money. 0 Routes calls (the screens replayed J4a's recording).
 
 Weakest part: 8,892 of the map's romanized names are a dictionary's
