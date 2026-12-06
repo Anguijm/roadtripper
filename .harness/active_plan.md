@@ -4,13 +4,13 @@
 
 # Active plan — roadtripper
 
-Branch: docs/u56-status-2
+Branch: docs/u56-paused
 
 ## Ship rule
 
-Records only: SESSION_HANDOFF and the U56 spec add #197, the second naming
-pass, live since 17:37:13 JST 2026-12-06 (~/ops/log.md, the 17:37 LIVE
-roadtripper line), and the third rollback copy on the release. No code.
+Records only: SESSION_HANDOFF says Japan is paused by John's choice
+(2026-12-06), and what waits for him: J5, a third naming pass, the store
+data cleanup. No code.
 
 Cost: none.
 
