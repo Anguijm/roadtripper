@@ -171,7 +171,8 @@ export const SAME_PLACE_M = 500;
 /** The grid's cell, in degrees: at Japan's latitudes 0.01 is 0.9 km or more each way, so a cell and its eight neighbours hold every row within SAME_PLACE_M. */
 const CELL_DEG = 0.01;
 
-const enKey = (name: string): string => (hasJapanese(name) ? "" : name.toLowerCase().replace(/[^a-z]/g, ""));
+// Digits kept, so "Gate 1" and "Gate 2" 100 m apart stay two places (council on #195).
+const enKey = (name: string): string => (hasJapanese(name) ? "" : name.toLowerCase().replace(/[^a-z0-9]/g, ""));
 const jaKey = (name: string, nameJa: string | null | undefined): string => (nameJa ?? (hasJapanese(name) ? name : "")).replace(/\s/g, "");
 
 /**
@@ -207,6 +208,11 @@ export function samePlaceOnceInJapan<T extends { name: string; nameJa?: string |
         for (const k of cells.get(`${cx + dx},${cy + dy}`) ?? []) {
           if (haversineKm(rows[k], r) * 1000 > SAME_PLACE_M) continue;
           const kn = names.get(k)!;
+          // 4 letters and 3 characters: under them a name is too short to say
+          // two rows are one place ("Ike" and 池, a pond; "Taki" passes at 4,
+          // since two "Taki" within 500 m are one waterfall mapped twice). The
+          // Japanese match is by prefix, so it needs a floor of its own: under
+          // 3 characters, 滝 would fold every waterfall within 500 m.
           const sameEn = en.length >= 4 && kn.en.has(en);
           const sameJa = ja.length >= 3 && [...kn.ja].some((o) => o.length >= 3 && (ja.startsWith(o) || o.startsWith(ja)));
           if (sameEn || sameJa) {

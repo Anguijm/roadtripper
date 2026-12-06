@@ -221,7 +221,7 @@ function hasTagTable(db: Database.Database): boolean {
  * SELECT naming it would fail every read; then every stop's `nameJa` is null.
  */
 const columnsSeen = new WeakMap<Database.Database, ReadonlySet<string>>();
-function optionalColumn(db: Database.Database, column: "name_ja" | "name_romaji"): string {
+function optionalColumn(db: Database.Database, column: "name_ja" | "name_romaji" | "wikidata"): string {
   let cols = columnsSeen.get(db);
   if (cols === undefined) {
     cols = new Set((db.prepare("PRAGMA table_info(roadside_stop)").all() as Array<{ name: string }>).map((c) => c.name));
@@ -237,7 +237,7 @@ function optionalColumn(db: Database.Database, column: "name_ja" | "name_romaji"
  * NULL there.
  */
 function survivorColumns(db: Database.Database): string {
-  return `id, name, ${optionalColumn(db, "name_ja")}, ${optionalColumn(db, "name_romaji")}, wikidata, lat, lng, kind, p, short, extract, detail, url`;
+  return `id, name, ${optionalColumn(db, "name_ja")}, ${optionalColumn(db, "name_romaji")}, ${optionalColumn(db, "wikidata")}, lat, lng, kind, p, short, extract, detail, url`;
 }
 
 /** The eighteen tags as a set, so an unknown row from the table is dropped rather than typed away. */
@@ -331,9 +331,17 @@ export function survivorsAlongRoute(db: Database.Database, route: LatLng[], thre
       if (!byId.has(r.id)) byId.set(r.id, r);
     }
   }
-  const survivors = samePlaceOnceInJapan(oneEachInJapan([...byId.values()]).flatMap((r) => survivorFromRow(r) ?? []));
+  const wikidataOf = new Map<string, string | null>();
+  const survivors: RoadsideSurvivor[] = [];
+  for (const r of byId.values()) {
+    const s = survivorFromRow(r);
+    if (s) {
+      survivors.push(s);
+      wikidataOf.set(s.id, r.wikidata ?? null);
+    }
+  }
   // Tags after the corridor narrows, never before: see `tagScoresByStop`.
-  return withTagScores(db, roadsideAlong(survivors, route, bufferKm));
+  return withTagScores(db, onePerPlace(roadsideAlong(survivors, route, bufferKm), wikidataOf));
 }
 
 /**
@@ -371,15 +379,32 @@ export function survivorsInCone(db: Database.Database, from: LatLng, to: LatLng,
     SELECT ${survivorColumns(db)} FROM roadside_stop
     WHERE p >= ? AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?`);
   const out: RoadsideMarker[] = [];
-  for (const r of oneEachInJapan(q.all(threshold, box.minLat, box.maxLat, box.minLng, box.maxLng) as Row[])) {
+  const wikidataOf = new Map<string, string | null>();
+  for (const r of q.all(threshold, box.minLat, box.maxLat, box.minLng, box.maxLng) as Row[]) {
     const at = { lat: r.lat, lng: r.lng };
     const km = haversineKm(from, at);
     if (km > reachKm || !inCone(from, to, at)) continue;
     const survivor = survivorFromRow(r);
-    if (survivor) out.push({ ...survivor, alongKm: km });
+    if (survivor) {
+      out.push({ ...survivor, alongKm: km });
+      wikidataOf.set(survivor.id, r.wikidata ?? null);
+    }
   }
   // Tags after the cone narrows, never before, as along a route.
-  return withTagScores(db, samePlaceOnceInJapan(out));
+  return withTagScores(db, onePerPlace(out, wikidataOf));
+}
+
+/**
+ * One row per place in Japan (japan-tidy.ts), folded only among the rows that
+ * are shown: after the tidy and after the exact test against the road or the
+ * cone (council on #195). Folded earlier, a place could vanish when its
+ * strongest row was a signboard the tidy drops, or lay in the query's box but
+ * off the road while a weaker row of the same Wikidata item was on it (the
+ * Nakasendo is one item over many segments).
+ */
+function onePerPlace(rows: readonly RoadsideMarker[], wikidataOf: ReadonlyMap<string, string | null>): RoadsideMarker[] {
+  const kept = new Set(oneEachInJapan(rows.map((m) => ({ id: m.id, lat: m.lat, lng: m.lng, p: m.p, wikidata: wikidataOf.get(m.id) ?? null }))).map((x) => x.id));
+  return samePlaceOnceInJapan(rows.filter((m) => kept.has(m.id)));
 }
 
 let warnedMissing = false;

@@ -126,6 +126,14 @@ describe("one row per place, in Japan", () => {
     expect(samePlaceOnceInJapan(rows).map((r) => r.id)).toEqual(["a", "b"]);
   });
 
+  it("keeps two numbered places apart: Gate 1 and Gate 2, 100 m apart", () => {
+    const rows = [
+      { id: "a", name: "Gate 1", nameJa: null, ...at(0), p: 0.6 },
+      { id: "b", name: "Gate 2", nameJa: null, ...at(0.0009), p: 0.5 },
+    ];
+    expect(samePlaceOnceInJapan(rows).map((r) => r.id)).toEqual(["a", "b"]);
+  });
+
   it("does not match on a very short name: two 'Ike' (池) 100 m apart stay", () => {
     const rows = [
       { id: "a", name: "Ike", nameJa: "池", ...at(0), p: 0.6 },
@@ -192,6 +200,28 @@ describe("Japan's stops, tidied in the store's reads", () => {
       expect(got.find((s) => s.id === "osm:way:3")).toMatchObject({ name: "Roadside Station Ayama", nameJa: "道の駅 あやま", kind: "roadside_station" });
     });
   }
+
+  // Council on #195: fold only among the rows shown, after the tidy and the
+  // exact test, or a place can vanish.
+  it("keeps a place whose strongest row of its Wikidata item is a signboard the tidy drops", () => {
+    const db = store(true);
+    const ins = db.prepare("INSERT INTO roadside_stop (id, name, name_ja, lat, lng, kind, p, wikidata) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    ins.run("osm:way:8", "Kasori Shell Mound", "加曽利貝塚 案内マップ", 35.03, 135.83, "historic", 0.9, "Q77");
+    ins.run("osm:way:9", "Kasori Shell Mound", "加曽利貝塚", 35.031, 135.831, "historic", 0.6, "Q77");
+    const got = survivorsInCone(db, FROM, TO, 200).map((s) => s.id);
+    expect(got).toContain("osm:way:9");
+    expect(got).not.toContain("osm:way:8");
+  });
+
+  it("keeps the row of a Wikidata item that is in the cone when a stronger one is in the box but not the cone", () => {
+    const db = store(true);
+    const ins = db.prepare("INSERT INTO roadside_stop (id, name, name_ja, lat, lng, kind, p, wikidata) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    // The Nakasendo, one item over many segments: one beside the cone's line, one far off to its side.
+    ins.run("osm:way:10", "Nakasendo", "中山道", 35.1, 135.88, "historic", 0.55, "Q88");
+    ins.run("osm:way:11", "Nakasendo", "中山道", 34.6, 136.4, "historic", 0.9, "Q88");
+    const got = survivorsInCone(db, FROM, TO, 200).map((s) => s.id);
+    expect(got).toContain("osm:way:10");
+  });
 
   it("reads a store with no name_romaji column, the Japanese-only name as it was", () => {
     const got = survivorsInCone(store(false), FROM, TO, 200);
