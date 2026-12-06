@@ -535,7 +535,9 @@ describe("the plan sheet told as days", () => {
     expect(jp).toContain("Town names from OpenStreetMap contributors and GeoNames");
     const us = visible(renderToString(<PlanWorkspace {...base} roadPlaces={[{ name: "Roscoe", lat: 32.45, lng: -100.54 }]} />));
     expect(us).toContain("Town names from GeoNames");
-    expect(us).not.toContain("OpenStreetMap");
+    // The US town names are GeoNames'; the stops under each day's list are
+    // OpenStreetMap's everywhere and say so (John's choice, 2026-12-06).
+    expect(us).not.toContain("Town names from OpenStreetMap");
   });
 
   it("names a cut with no atlas town near it from a town on the road, and credits the list (U19)", () => {

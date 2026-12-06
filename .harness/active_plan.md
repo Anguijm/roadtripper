@@ -4,36 +4,38 @@
 
 # Active plan — roadtripper
 
-Branch: feat/u56-car-today-nameja
+Branch: feat/u56-osm-stops-credit
 
 ## Ship rule (written before the work)
 
-The car session's ask (2026-12-06), after J4b: since car app 0.2.12 a drive
-with no destination is the normal case and uses plain /api/today, so a
-driver in Japan saw no Japanese at all. Add `nameJa` (additive, v1) to
-/api/today's town rows, to `here` on /api/today and /api/today/toward, and
-to toward's `destination`; the same meaning as on toward's rows (the town's
-official Japanese from OpenStreetMap, `townNameJa`; null outside Japan).
-Not on /api/today/towns (the car's search is typed in Latin letters). No
-screen changes, so no critic round; a live run after merge.
+John's choice (2026-12-06, menu: "Add one line"): the roadside stops have
+come from OpenStreetMap (ODbL, which asks for attribution) since #75 and no
+screen credited them. One line under each day's "Along the way" list,
+linked to https://www.openstreetmap.org/copyright, in the style of the
+town-name credit already on the sheet. Shown with the list, not when it is
+closed or empty.
 
 ## Done
 
-- `TodayApiTown.nameJa`, `TodayHere.nameJa` (both endpoints, through
-  `hereOf`), `TowardDestination.nameJa` (null whenever `cityId` is null).
-- docs/car-api.md: the example and a field note.
-- Tests (towns-ja.test.ts, the real atlas): Tokyo Station's /api/today has
-  here 東京都 and Yokohama 横浜市; Amarillo's has none; toward to a typed
-  point by Kyoto has destination 京都市.
+- `data-stops-credit` under each day's list (PlanWorkspace.tsx).
+- Test: the line, its link, once per day with stops, none with no stops.
 
-## Mutation proofs (full suite, each restored and `cmp` same)
+## Mutation proof
 
-1. /api/today's town rows without nameJa: 1 failed.
-2. `here` without nameJa: 2 failed.
-3. toward's destination without nameJa: 1 failed.
+The credit removed: 1 failed; restored, `cmp` same.
 
-Cost: none.
+## Critic (fresh, blind, 390 px): APPROVED
 
-Weakest part: the car reads these fields at once (0.2.15 shows a town row's
-nameJa wherever it appears), so a wrong name shows in the car with no new
-release; the names are the five J4b checked live.
+Taken from its notes before merge: "Places from OpenStreetMap contributors"
+(the list's own word, "244 places"; one line at 390 px, where "Roadside
+stops from" split the link over two) and 16 px above it, clear of a thumb
+aimed at "Show all" (rule 7). Older notes routed: Fushimi Inari three
+times and the station kinds (the Japan tidy-up, next); the sheet's title
+not following the day, "Save trip" grey, "Towns that fit today" as small
+print (backlog).
+
+Cost: none. The screens replayed J4a's recorded route (live count 1).
+
+Weakest part: the credit repeats on every day of a long trip, and with
+the town-name credit at the foot of the sheet that is two OpenStreetMap
+lines on a two-day trip; one combined footer line is the other choice.
