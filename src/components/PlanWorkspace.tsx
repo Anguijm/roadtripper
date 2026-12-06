@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import type { RoadsideMarker } from "@/lib/roadside/along";
 import { inTitleOrder } from "@/lib/map/labels";
-import { roadsideAnchor, townsAlong, type RoadsideAnchor, type NamedPoint } from "@/lib/roadside/anchor";
+import { roadsideAnchorWithPlaces, townsAlong, pointsAlong, type RoadsideAnchor, type NamedPoint } from "@/lib/roadside/anchor";
 import { decodePolyline } from "@/lib/routing/polyline";
 import RouteMap, {
   type CandidateMarker,
@@ -23,7 +23,7 @@ import RecommendationList, {
   type AddCityPayload,
 } from "@/components/RecommendationList";
 import NeighborhoodPanel from "@/components/NeighborhoodPanel";
-import Figures from "@/components/Figures";
+import Figures, { WithJapanese } from "@/components/Figures";
 import { panelCityFor, nextPanelCityId } from "@/lib/plan/panel-city";
 import { waypointProfileForMoods, MOODS_THAT_MOVE_TOWNS } from "@/lib/personas/moodProfile";
 import { alongTheWay, orderRoadside } from "@/lib/roadside/order";
@@ -398,7 +398,7 @@ export function RoadsideCard({
         {stop.about ?? roadsideMapLine(stop.kind)}
       </p>
       <p data-roadside-where className="text-base text-[#8b949e]">
-        {ROADSIDE_KIND_WORDS[stop.kind] ?? "place"} · {roadsideAlongText(stop.alongKm, anchor, unit)}
+        {ROADSIDE_KIND_WORDS[stop.kind] ?? "place"} · <WithJapanese text={roadsideAlongText(stop.alongKm, anchor, unit)} />
       </p>
       {/* The one obvious action on this card is putting the place in the
           trip (rule 3), so it comes before "Open in Maps", which leaves
@@ -854,6 +854,13 @@ export default function PlanWorkspace({
     if (roadsideStops.length === 0 || liveRoutePoints.length === 0) return [];
     return townsAlong(liveRoutePoints, { name: fromName, ...origin }, { name: toName, ...destination }, liveCandidateMarkers);
   }, [roadsideStops.length, liveRoutePoints, fromName, toName, origin, destination, liveCandidateMarkers]);
+  // The plain list's towns on the road (the ones that name a day's end), for
+  // a stop no town of the trip is near (U56 J4b critic: a stop 220 km on
+  // read "past Yokohama"). See `roadsideAnchorWithPlaces`.
+  const roadPlaceTowns = useMemo(() => {
+    if (roadsideStops.length === 0 || liveRoutePoints.length === 0) return [];
+    return pointsAlong(liveRoutePoints, roadPlaces);
+  }, [roadsideStops.length, liveRoutePoints, roadPlaces]);
   const handleRoadsideSelect = useCallback((id: string) => {
     setSelectedRoadsideId((curr) => (curr === id ? null : id));
   }, []);
@@ -1956,7 +1963,7 @@ export default function PlanWorkspace({
                         <div ref={roadsideCardRef} className="scroll-mt-2 mb-2">
                           <RoadsideCard
                             stop={selectedRoadside}
-                            anchor={roadsideAnchor(selectedRoadside, roadTowns)}
+                            anchor={roadsideAnchorWithPlaces(selectedRoadside, roadTowns, roadPlaceTowns)}
                             unit={distanceUnit}
                             onClose={clearRoadside}
                             isAdded={addedCityIds.has(selectedRoadside.id)}
@@ -2056,7 +2063,7 @@ export default function PlanWorkspace({
                                   }
                                   return ROADSIDE_KIND_WORDS[s.kind] ?? "place";
                                 })()}{" "}
-                                · {roadsideAlongText(s.alongKm, roadsideAnchor(s, roadTowns), distanceUnit)}
+                                · <WithJapanese text={roadsideAlongText(s.alongKm, roadsideAnchorWithPlaces(s, roadTowns, roadPlaceTowns), distanceUnit)} />
                               </span>
                             </button>
                           </li>

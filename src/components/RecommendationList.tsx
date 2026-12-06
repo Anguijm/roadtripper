@@ -6,6 +6,7 @@ import { buildRankedGroupsWith, type WaypointFetchResult } from "@/lib/routing/s
 import { formatDrive } from "@/lib/today/presets";
 import { abroadLabel, kindWord } from "@/lib/plan/words";
 import Figures from "@/components/Figures";
+import { townNameJa } from "@/lib/atlas/towns-ja";
 // In a plain module so server code (the car endpoint) can call it: a
 // function exported from a "use client" file reaches the server as a
 // client reference, not as the function.
@@ -347,6 +348,13 @@ export default function RecommendationList({
         const abroadTag = abroad ? (
           <span data-abroad className="ml-1 text-[#8b949e] whitespace-nowrap">· {abroad}</span>
         ) : null;
+        // A town in Japan shows its Japanese after its name, quieter, as a
+        // stop's card does (U56 J4b, John's choice of English plus Japanese):
+        // "Yokohama 横浜市". lang="ja" for a screen reader's Japanese voice.
+        const nameJa = townNameJa(cityId);
+        const nameJaTag = nameJa ? (
+          <span lang="ja" data-name-ja className="ml-1 text-[#8b949e]">{nameJa}</span>
+        ) : null;
         // A drawer's places show once it is opened (U50).
         const isOpen = !drawers || townOpen(cityId);
         // One layout for every place, the lead included (U44: the lead ran
@@ -459,6 +467,7 @@ export default function RecommendationList({
                   >
                     <span aria-hidden className="inline-block w-5 text-lg leading-6 text-[#f0f6fc]">{isOpen ? "▾" : "▸"}</span>
                     <span data-town-name className="font-medium text-[#f0f6fc]">{cityName}</span>
+                    {nameJaTag}
                     {/* Right after the name, as on /today, so it never wraps away from it (U52 critic). */}
                     {abroadTag}
                     {detourMinutes > 0 && !isAdded && (
@@ -483,6 +492,7 @@ export default function RecommendationList({
                 {/* The card's title (U41): the name in the body white, the
                     rest of the line grey, so the eye finds the town first. */}
                 <span data-town-name className="font-medium text-[#f0f6fc]">{cityName}</span>
+                {nameJaTag}
                 {abroadTag}
                 {detourMinutes > 0 && !isAdded && (
                   <span className="ml-1 text-[#8b949e]">

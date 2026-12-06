@@ -234,9 +234,10 @@ capped at 15.
     On a `stop` row in Japan whose `name` is English or romanised, it is
     the Japanese name ("name": "Ashitaka P.A.", "nameJa": "愛鷹PA (下り)"),
     for showing beside the name so a sign can be matched. Null on every US
-    row, on a Japanese stop with no Latin name (then `name` is already the
-    Japanese), and for now on every `town` row: a town's Japanese comes with
-    a later atlas export, and this note will say when.
+    row, and on a Japanese stop with no Latin name (then `name` is already
+    the Japanese). On a `town` row in Japan (since U56 J4b) it is the town's
+    official Japanese name from OpenStreetMap ("name": "Yokohama",
+    "nameJa": "横浜市"; Tokyo is "東京都"); null on every US town.
   - `isDestination`: true on one town row when the destination is an atlas
     town that today reaches; it carries its places and sorts by time like
     the rest. Past the cap, the farthest rows go first, never this one.

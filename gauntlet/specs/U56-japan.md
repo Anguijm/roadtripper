@@ -38,7 +38,7 @@ Japanese beside them.
 
 ## Deliverables, in order, each its own PR
 
-**Status (2026-12-06):** J1 #187, J2 #189, J3 #190 merged; J4a #191 merged with the Japan store published (John's tap "Publish now"). J4 was split: J4a is the search and the stops' Japanese names; J4b, the towns' Japanese names (`vernacularName`) and Japanese beside day-end names, is next. J5 waits on John and ops (paid).
+**Status (2026-12-06):** J1 #187, J2 #189, J3 #190 merged; J4a #191 merged with the Japan store published (John's tap "Publish now"). J4 was split: J4a is the search and the stops' Japanese names; J4b, the towns' Japanese names and Japanese beside day-end names, is on branch `feat/u56-j4b-japanese-town-names`: the names come from OpenStreetMap (`scripts/build-towns-ja.mjs`), not `vernacularName`, which is an epithet field (Kyoto's pairs 京都 with "The Thousand-Year Capital"; Fukuoka's is 博多). Its critic also fixed the far "past Yokohama" anchors. J5 waits on John and ops (paid).
 
 **Phase 1: Japan works on the five towns it has (no research spend).**
 

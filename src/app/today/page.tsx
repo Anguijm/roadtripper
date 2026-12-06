@@ -10,13 +10,13 @@ import { parseMoods, MOODS_PARAM } from "@/lib/roadside/tags";
 import { waypointProfileForMoods } from "@/lib/personas/moodProfile";
 import { abroadLabel, kindWord } from "@/lib/plan/words";
 import { checkRateLimit, getClientIp, maybeSweep } from "@/lib/routing/rate-limit";
-import { NEAR_THRESHOLD_KM } from "@/lib/geo/locate";
 import { parseIsoDate, deadlineLine, todayIso, daysUntil } from "@/lib/plan/deadline";
 import { feasibility, feasibilityLine } from "@/lib/plan/feasibility";
-import { snapToCity, driveMinutesBetween, driveGraphPaceMinutesPerKm } from "@/lib/atlas/queries";
+import { snapToCity, driveMinutesBetween, driveGraphPaceMinutesPerKm, cityRadiiKm } from "@/lib/atlas/queries";
 import { haversineKm } from "@/lib/routing/polyline";
-import { distanceWords, unitFor } from "@/lib/plan/units";
 import { roadRegionOf } from "@/lib/atlas/road-regions";
+import { townNameJa } from "@/lib/atlas/towns-ja";
+import { fromPhrase } from "@/lib/today/from-phrase";
 
 interface TodaySearchParams {
   lat?: string;
@@ -225,12 +225,7 @@ export default async function TodayPage({
           {within === null ? "The nearest cities, no time limit" : total === 0 ? `Nothing ${within}` : `${total} ${total === 1 ? "city" : "cities"} ${within}`}
         </h1>
         <p className="text-base text-[#8b949e]">
-          From {fromWords}
-          {/* Same 3 km as the "Near <city>" label, imported so it cannot drift:
-              inside it you are in the city; beyond it, say how far. The
-              boundary is pinned at exactly 3.0 by locate.test.ts. */}
-          {plan.here && plan.here.distanceKm > NEAR_THRESHOLD_KM ? `, ${distanceWords(plan.here.distanceKm, unitFor(plan.here.city.country))} from ${plan.here.city.name}` : ""}
-          . Drive times are one way.
+          From {fromPhrase(fromWords, plan.here, cityRadiiKm())}. Drive times are one way.
           {anyEstimated ? ' Times that say "about" are estimates by straight line.' : ""}
         </p>
         {deadline && deadlineText && (
@@ -278,6 +273,11 @@ export default async function TodayPage({
                 {/* A name wraps; it is never cut with an ellipsis (rule 2). */}
                 <h2 className="text-lg text-[#f0f6fc] min-w-0 break-words">
                   {g.cityName}
+                  {/* A town in Japan: its Japanese after the name, quieter (U56 J4b). */}
+                  {(() => {
+                    const ja = townNameJa(g.cityId);
+                    return ja ? <span lang="ja" data-name-ja className="ml-1 text-base text-[#8b949e]">{ja}</span> : null;
+                  })()}
                   {/* Across a border from here (U52): said beside the name. */}
                   {(() => {
                     const abroad = abroadLabel(cityById.get(g.cityId)?.country, plan.here?.city.country);
@@ -353,6 +353,16 @@ export default async function TodayPage({
           Change where or how long
         </Link>
       </p>
+      {/* The Japanese beside a town's name is OpenStreetMap's (ODbL, which
+          asks for credit), as the plan page credits it for Japan (U56). */}
+      {groups.some((g) => townNameJa(g.cityId) !== null) && (
+        <p data-names-credit className="mt-3 text-base text-[#8b949e]">
+          Japanese town names from{" "}
+          <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
+            OpenStreetMap contributors
+          </a>
+        </p>
+      )}
     </Shell>
   );
 }
