@@ -30,7 +30,7 @@ describe("a stop's Japanese name, from the store to the plan and the car", () =>
   it("reads name_ja where the store has it", () => {
     const got = survivorsInCone(store(true), FROM, TO, 200);
     // The English says the direction the Japanese does (下り, outbound; the Japan tidy-up, 2026-12-06).
-    expect(got.find((s) => s.id === "osm:way:1")).toMatchObject({ name: "Ashitaka P.A. (Outbound)", nameJa: "愛鷹PA (下り)", kind: "service_area" });
+    expect(got.find((s) => s.id === "osm:way:1")).toMatchObject({ name: "Ashitaka PA (Outbound)", nameJa: "愛鷹PA (下り)", kind: "service_area" });
     expect(got.find((s) => s.id === "osm:way:2")?.nameJa ?? null).toBeNull();
     const along = survivorsAlongRoute(store(true), [FROM, TO]);
     expect(along.find((s) => s.id === "osm:way:1")?.nameJa).toBe("愛鷹PA (下り)");
