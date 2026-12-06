@@ -61,6 +61,11 @@ describe("Japan's day-end names", () => {
   it("read 'Kawagoe, Mie (川越町)'", () => {
     expect(withJapanese(["Kawagoe, Mie", "川越町", 35.0178, 136.6796])[0]).toBe("Kawagoe, Mie (川越町)");
   });
+  it("say a town named as its prefecture once: Tokyo (東京都)", () => {
+    expect(withJapanese(["Tokyo, Tokyo", "東京都", 35.68, 139.69])[0]).toBe("Tokyo (東京都)");
+    expect(withJapanese(["Kawagoe, Mie", "川越町", 35.0, 136.7])[0]).toBe("Kawagoe, Mie (川越町)");
+  });
+
   it("keep the English alone where the Japanese is missing", () => {
     expect(withJapanese(["Somewhere", "", 35, 136])[0]).toBe("Somewhere");
   });

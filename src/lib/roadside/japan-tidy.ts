@@ -85,6 +85,13 @@ const DIRECTION_EN = /\b(?:inbound|outbound|(?:east|west|north|south)bound|inner
  */
 export function latinPlain(t: string): string {
   const s = t
+    .replace(/\.{2,}/g, ".")
+    // A parking or service area one way, as Japan's signs write it (PA, SA):
+    // the map has "P.A.", "PA" and "Parking Area" (critic, 2026-12-06).
+    .replace(/\bP\.\s?A\.?(?=\s|$|\))/g, "PA")
+    .replace(/\bS\.\s?A\.?(?=\s|$|\))/g, "SA")
+    .replace(/\bParking Area\b/g, "PA")
+    .replace(/\bService Area\b/g, "SA")
     .replace(/\s*[、，]\s*/g, ", ")
     .replace(/\s*；\s*/g, "; ")
     .replace(/\s*＆\s*/g, " & ")

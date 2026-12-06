@@ -69,9 +69,18 @@ describe("the critic's formatting (2026-12-06)", () => {
 
   it("makes the English side plain: punctuation, a doubled period, a lower-case start", () => {
     expect(latinPlain("Kujaku 、 Shika")).toBe("Kujaku, Shika");
-    expect(latinPlain("Ogsa P.A..")).toBe("Ogsa P.A.");
     expect(latinPlain("shikinokaori park")).toBe("Shikinokaori park");
     expect(latinPlain("Gorudenrando ； Kiso")).toBe("Gorudenrando; Kiso");
+  });
+
+  it("writes a parking or service area one way, PA and SA, as Japan's signs do", () => {
+    expect(latinPlain("Ashitaka P.A.")).toBe("Ashitaka PA");
+    expect(latinPlain("Ashitaka P.A. (Outbound)")).toBe("Ashitaka PA (Outbound)");
+    expect(latinPlain("Ebina Parking Area")).toBe("Ebina PA");
+    expect(latinPlain("Fujikawa Service Area")).toBe("Fujikawa SA");
+    expect(latinPlain("Surugawan-numazu S.A.")).toBe("Surugawan-numazu SA");
+    expect(latinPlain("Ashigara SA")).toBe("Ashigara SA");
+    expect(latinPlain("Ogsa P.A..")).toBe("Ogsa PA");
   });
 
   it("does so to a stop's English as it is read, and leaves its Japanese punctuation alone", () => {
@@ -79,7 +88,7 @@ describe("the critic's formatting (2026-12-06)", () => {
   });
 
   it("says a parking area's direction in English when the Japanese does", () => {
-    expect(tidyJapanStop(row({ name: "Ashitaka P.A.", nameJa: "愛鷹PA (下り)", kind: "service_area" }))?.name).toBe("Ashitaka P.A. (Outbound)");
+    expect(tidyJapanStop(row({ name: "Ashitaka P.A.", nameJa: "愛鷹PA (下り)", kind: "service_area" }))?.name).toBe("Ashitaka PA (Outbound)");
     expect(tidyJapanStop(row({ name: "Oi PA (Eastbound)", nameJa: "大井PA (東行き)", kind: "service_area" }))?.name).toBe("Oi PA (Eastbound)");
   });
 });

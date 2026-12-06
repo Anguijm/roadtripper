@@ -36,8 +36,11 @@ export type PlaceRow = readonly [string, string, number, number];
  * row whose Japanese is missing keeps its English alone.
  */
 export function withJapanese(row: PlaceRow): PlaceRow {
-  const [name, ja, lat, lng] = row;
-  return ja ? [`${name} (${ja})`, ja, lat, lng] : row;
+  const [raw, ja, lat, lng] = row;
+  // A town named as its prefecture says it once: "Tokyo (東京都)", not
+  // "Tokyo, Tokyo (東京都)" (critic, 2026-12-06).
+  const name = raw.replace(/^(.+), \1$/, "$1");
+  return ja ? [`${name} (${ja})`, ja, lat, lng] : [name, ja, lat, lng];
 }
 
 /** Both lists, US and Japan, once. A route is in one country, so the other's rows fail the box test at once. */
