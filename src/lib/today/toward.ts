@@ -79,6 +79,8 @@ export interface TowardDestination {
   /** The atlas town the destination is, or null for a place the atlas does not have. */
   cityId: string | null;
   name: string | null;
+  /** The destination town's Japanese for a town in Japan ("京都市"); null elsewhere and whenever `cityId` is null (v1 addition, U56). */
+  nameJa: string | null;
   /** The point asked for (a typed place), or the town's centre when picked by id. */
   lat: number;
   lng: number;
@@ -233,6 +235,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
   const destination: TowardDestination = {
     cityId: destCity?.id ?? null,
     name: destCity?.name ?? null,
+    nameJa: destCity ? townNameJa(destCity.id) : null,
     lat: destAt.lat,
     lng: destAt.lng,
     country: destCity ? destCity.country || null : null,

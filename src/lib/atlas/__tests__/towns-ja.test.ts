@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { townNameJa } from "@/lib/atlas/towns-ja";
 import { allCities } from "@/lib/atlas/queries";
 import { towardAnswer } from "@/lib/today/toward";
+import { todayAnswer } from "@/lib/today/api";
 
 // U56 J4b: an atlas town in Japan carries its Japanese name, from
 // OpenStreetMap through scripts/build-towns-ja.mjs.
@@ -54,5 +55,32 @@ describe("the car's town rows", () => {
     const towns = a.stops.filter((r) => r.type === "town");
     expect(towns.length).toBeGreaterThan(0);
     expect(towns.every((t) => t.nameJa === null)).toBe(true);
+  });
+});
+
+// The car's ask (2026-12-06): a drive with no destination uses plain
+// /api/today, so its towns and `here` carry the Japanese too, and toward's
+// destination for the title "Toward Kyoto".
+describe("the car's other Japanese names", () => {
+  it("are on /api/today's town rows and its here, from Tokyo Station", async () => {
+    const a = await todayAnswer({ lat: 35.68, lng: 139.76 }, 4, []);
+    if (a.status !== "ok") throw new Error(`expected ok, got ${a.status}`);
+    expect(a.here.nameJa).toBe("東京都");
+    expect(a.towns.find((t) => t.id === "yokohama")?.nameJa).toBe("横浜市");
+  });
+
+  it("are null on /api/today in the US", async () => {
+    const a = await todayAnswer({ lat: 35.2073, lng: -101.8338 }, 5, []);
+    if (a.status !== "ok") throw new Error(`expected ok, got ${a.status}`);
+    expect(a.here.nameJa).toBeNull();
+    expect(a.towns.every((t) => t.nameJa === null)).toBe(true);
+  });
+
+  it("are on toward's here and destination", async () => {
+    const a = await towardAnswer({ lat: 35.68, lng: 139.76 }, { kind: "point", at: { lat: 35.01, lng: 135.77 } }, 6, []);
+    if (a.status !== "ok") throw new Error(`expected ok, got ${a.status}`);
+    expect(a.here.nameJa).toBe("東京都");
+    expect(a.destination.cityId).toBe("kyoto");
+    expect(a.destination.nameJa).toBe("京都市");
   });
 });
