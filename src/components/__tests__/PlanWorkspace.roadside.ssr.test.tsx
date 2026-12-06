@@ -649,7 +649,7 @@ describe("miles in the US, km abroad (John, 2026-11-15)", () => {
   // under each day's list.
   it("credits OpenStreetMap under the day's list, linked to its licence page, and not with no stops", () => {
     const html = render({ roadsideStops: stops });
-    expect(html).toMatch(/data-stops-credit[^>]*>Places from <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>OpenStreetMap contributors<\/a>/);
+    expect(html).toMatch(/data-stops-credit[^>]*>Places from <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>OpenStreetMap contributors<span class="sr-only"> \(opens in a new tab\)<\/span><\/a>/);
     expect(html.match(/data-stops-credit/g)?.length).toBe(1);
     expect(render({ roadsideStops: [] })).not.toContain("data-stops-credit");
   });

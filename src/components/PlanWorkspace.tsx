@@ -2089,12 +2089,15 @@ export default function PlanWorkspace({
                           day's list). Shown with the list, not when closed.
                           "Places", the list's own word, keeps the link on one
                           line at 390 px; 16 px above it keeps it clear of a
-                          thumb aimed at "Show all" (critic, 2026-12-06). */}
-                      {alongOpen && (
+                          thumb aimed at "Show all" (critic, 2026-12-06).
+                          Only under rows: a tapped card alone, its rows left
+                          to its town or hidden by the moods, has no list to
+                          credit (council, #194). */}
+                      {alongOpen && dayRoadside.length > 0 && (
                         <p data-stops-credit className="text-base text-[#8b949e] px-2 pt-4">
                           Places from{" "}
                           <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
-                            OpenStreetMap contributors
+                            OpenStreetMap contributors<span className="sr-only"> (opens in a new tab)</span>
                           </a>
                         </p>
                       )}
