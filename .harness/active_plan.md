@@ -55,6 +55,14 @@ Castle", 安城 "An Castle"): a name holding a town ending in 城 keeps it
 two ways, の glued to a word, Koen and Park mixed, a 91-character name,
 "1 h / 8 min" split, the map's typos and its store data.
 
+## Publish (John's tap "Publish now", 2026-12-06)
+
+Checked before the upload against the live store (the 15:57 snapshot,
+sha256 5bd824e8): every column but the romanized name identical for all
+406,560 stops, and all 818,658 tags; 3,465 romanized names changed.
+Uploaded 17:29:17 (sha256 d63bf8aa). Rollback: the live store kept on the
+release as `roadside-japan-tidy-2026-12-06.sqlite`.
+
 Cost: none. The screens replayed J4a's recorded route (live count 1).
 
 Weakest part: the Sino reading is chosen by shape from the dictionary's list,
