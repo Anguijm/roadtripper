@@ -73,13 +73,37 @@ Notes, routed: the night's town has no Japanese (J4b); "past Yokohama" 98 km
 out (the far-anchor backlog item; J5's towns); only Yokohama fits on day 1
 (J5); link tap targets unverifiable from a screenshot (older than U56).
 
-## Live run: to do after merge
+## Publish (John's tap "Publish now", relayed by ops, 2026-12-06 11:44 JST)
 
-A 390 px critic round on a Japanese /plan (dev server, the local store with
-Japan scored) needs Routes API calls: an ask to ops first. The production
-check follows the store publish.
+Checks before the upload, against the live store downloaded and checked
+against the committed sha256 (`899ecaa3…`):
+- the new store's `PRAGMA quick_check`: ok;
+- the US half: all 328,391 shared stops identical in every column, 0
+  changed, 27,976 on the map before and after; the US mood tags identical
+  (574,938 rows, same hash);
+- 2 US-file rows gone: Russian Far East districts (an economic region and a
+  military district) placed in the Bering Strait, scored 0.03, never shown;
+  the Japan build re-placed them;
+- 4,014 tags of 223 Japan stops the last Japan rebuild removed stay in the
+  table; the app reads tags only by the ids of stops it holds, so they never
+  show (a cleanup for the store build, backlog).
 
-Cost: none yet; the screenshots' Routes calls go to ops.
+Rollback: the live store kept on the release as
+`roadside-us-2026-10-06.sqlite` (docs/roadside-store.md, Deploy).
 
-Weakest part: no critic has seen the two-name card yet, and a long Japanese
-name under a long English one may crowd a 390 px card.
+The council's one required item on #191 (why `nameJa` stops at 200) is a
+comment in survivors.ts. Declined with evidence: whitespace-only `nameJa`
+(namesFromTags trims both names and needs Japanese script; the store holds
+0 blank, longest 56).
+
+## Live run: after merge
+
+The production check in a real browser: a Japanese address in the search,
+and a toward answer from Tokyo with `nameJa` on its stops.
+
+Cost: none in this PR. The screenshots used 1 Routes call of John's 4 (via
+ops); the publish is a GitHub upload.
+
+Weakest part: the store grows from 167 MB to about 212 MB on 512 MiB
+instances; the US store ran there without trouble, and queries read only
+the pages a corridor touches, but nothing has measured memory with Japan in.
