@@ -27,8 +27,21 @@ import PLACES_JP from "./places-jp.json";
  */
 export type PlaceRow = readonly [string, string, number, number];
 
+/**
+ * Japan's rows name a day's end in English with the Japanese after it, in
+ * brackets: "Kawagoe, Mie (川越町)" (U56 J4b, John's choice of English plus
+ * Japanese). Brackets, because the name sits inside a sentence ("a night
+ * near Kawagoe, Mie (川越町)") where the stop cards' quieter second line
+ * cannot go; `Figures` marks the Japanese lang="ja" wherever it renders. A
+ * row whose Japanese is missing keeps its English alone.
+ */
+export function withJapanese(row: PlaceRow): PlaceRow {
+  const [name, ja, lat, lng] = row;
+  return ja ? [`${name} (${ja})`, ja, lat, lng] : row;
+}
+
 /** Both lists, US and Japan, once. A route is in one country, so the other's rows fail the box test at once. */
-const ALL_PLACES: readonly PlaceRow[] = [...(PLACES as unknown as PlaceRow[]), ...(PLACES_JP as unknown as PlaceRow[])];
+const ALL_PLACES: readonly PlaceRow[] = [...(PLACES as unknown as PlaceRow[]), ...(PLACES_JP as unknown as PlaceRow[]).map(withJapanese)];
 
 /**
  * The towns within `bufferKm` of the route, each once. The tiles' padded

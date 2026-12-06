@@ -419,3 +419,36 @@ describe("the lead place is laid out like the rest, and named the pick when it i
     expect(html.match(/★ The pick/g)).toHaveLength(1);
   });
 });
+
+// U56 J4b: a town in Japan shows its Japanese after its name, quieter, lang=ja.
+describe("a town card in Japan", () => {
+  const japan: WaypointFetchResult = {
+    status: "fresh",
+    cities: [{ id: "yokohama", name: "Yokohama", vibeClass: null, detourMinutes: 88, lat: 35.44, lng: 139.64 }],
+    waypoints: [{ id: "y1", cityId: "yokohama", name: "Sankeien", type: "landmark", trendingScore: 0.8, neighborhoodId: null, description: null }],
+    neighborhoods: {},
+  };
+  const render = (r: WaypointFetchResult, coords: [string, { lat: number; lng: number }]) =>
+    renderToString(
+      <RecommendationList fetchResult={r} moodProfile={PROFILE} moodKey="museums" cityCoords={new Map([coords])} addedCityIds={new Set()} onAddCity={() => {}} onRemoveCity={() => {}} />
+    ).replace(/<!-- -->/g, "");
+
+  it("shows 横浜市 right after Yokohama, in its own lang=ja span", () => {
+    const html = render(japan, ["yokohama", { lat: 35.44, lng: 139.64 }]);
+    expect(html).toMatch(/data-town-name[^>]*>Yokohama<\/span><span lang="ja" data-name-ja="true" class="ml-1 text-\[#8b949e\]">横浜市<\/span>/);
+  });
+
+  // The plan page's cards are drawers (U50): the name sits in the toggle.
+  it("shows 横浜市 after Yokohama on a drawer card too", () => {
+    const html = renderToString(
+      <RecommendationList fetchResult={japan} moodProfile={PROFILE} moodKey="museums" cityCoords={new Map([["yokohama", { lat: 35.44, lng: 139.64 }]])} addedCityIds={new Set()} onAddCity={() => {}} onRemoveCity={() => {}} drawers />
+    ).replace(/<!-- -->/g, "");
+    expect(html).toContain("data-town-toggle");
+    expect(html).toMatch(/data-town-name[^>]*>Yokohama<\/span><span lang="ja" data-name-ja="true" class="ml-1 text-\[#8b949e\]">横浜市<\/span>/);
+  });
+
+  it("shows no Japanese on a US town", () => {
+    const html = render(result, ["amarillo", { lat: 35.22, lng: -101.83 }]);
+    expect(html).not.toContain("data-name-ja");
+  });
+});

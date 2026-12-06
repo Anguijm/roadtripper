@@ -47,7 +47,8 @@ const coords = (v) => [
 
 /** LocalizedText is { en, ja, ... }. Road Tripper is English-only today; the
  *  column stays a plain string so the read layer needs no shape knowledge. */
-const en = (t) => (typeof t === "string" ? t : (t?.en ?? null));
+// Trimmed: Firestore holds "Yokohama " with a trailing space (U56 J4b).
+const en = (t) => { const v = typeof t === "string" ? t : (t?.en ?? null); return typeof v === "string" ? v.trim() : v; };
 
 /**
  * Carry the drive-time graph across a rebuild.

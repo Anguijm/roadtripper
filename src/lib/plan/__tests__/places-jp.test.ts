@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { placesForRoute } from "../places";
+import { placesForRoute, withJapanese } from "../places";
 import JP from "../places-jp.json";
 import type { LatLng } from "@/lib/routing/polyline";
 
@@ -45,7 +45,7 @@ describe("Japanese towns name a day's end on a Japanese road (U56 J2)", () => {
 
   it("names Takayama on a road through it, and no US town", () => {
     const found = placesForRoute(encode(road({ lat: 36.0, lng: 137.0 }, { lat: 36.1396, lng: 137.251 }, { lat: 36.3, lng: 137.5 })));
-    expect(found.map((p) => p.name)).toContain("Takayama, Gifu");
+    expect(found.map((p) => p.name)).toContain("Takayama, Gifu (高山市)");
     expect(found.every((p) => p.lng > 122 && p.lng < 154)).toBe(true);
   });
 
@@ -53,5 +53,15 @@ describe("Japanese towns name a day's end on a Japanese road (U56 J2)", () => {
     const found = placesForRoute(encode(road({ lat: 35.2, lng: -101.8 }, { lat: 33.6, lng: -101.9 })));
     expect(found.length).toBeGreaterThan(0);
     expect(found.every((p) => p.lng < -60)).toBe(true);
+  });
+});
+
+// U56 J4b: a day's end in Japan is named in English with the Japanese after it.
+describe("Japan's day-end names", () => {
+  it("read 'Kawagoe, Mie (川越町)'", () => {
+    expect(withJapanese(["Kawagoe, Mie", "川越町", 35.0178, 136.6796])[0]).toBe("Kawagoe, Mie (川越町)");
+  });
+  it("keep the English alone where the Japanese is missing", () => {
+    expect(withJapanese(["Somewhere", "", 35, 136])[0]).toBe("Somewhere");
   });
 });

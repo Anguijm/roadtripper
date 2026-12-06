@@ -85,7 +85,9 @@ export function allCities(): City[] {
     .all();
   return rows.map((r) => ({
     id: r.id,
-    name: r.name,
+    // Trimmed: Firestore holds "Yokohama " with a trailing space (1 of 304
+    // towns, 2026-12-06), which the car's rows and "Yokohama fits today" carried.
+    name: r.name.trim(),
     country: r.country ?? "",
     region: r.region ?? "",
     tier: safeCityTier(r.tier),

@@ -13,6 +13,7 @@ import { detourKm, estimateMinutes, inCone } from "@/lib/today/cone";
 import type { LatLng } from "@/lib/plan/types";
 import type { City } from "@/lib/urban-explorer/types";
 import { roadRegionOf, crossesSea } from "@/lib/atlas/road-regions";
+import { townNameJa } from "@/lib/atlas/towns-ja";
 
 /**
  * GET /api/today/toward for the car app (docs/car-api.md, agreed with the
@@ -268,7 +269,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
     type: "town",
     id: r.city.id,
     name: r.city.name,
-    nameJa: null, // a town's Japanese comes with the atlas re-export (U56 J4b)
+    nameJa: townNameJa(r.city.id), // OpenStreetMap's, for a town in Japan (U56 J4b); null elsewhere
     lat: r.city.lat,
     lng: r.city.lng,
     reachMinutes: Math.round(r.oneWayDriveMinutes),

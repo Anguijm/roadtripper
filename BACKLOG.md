@@ -84,7 +84,12 @@ Last refreshed: **2026-11-10**. Last change: the car's destination-aware list (#
 
 - **A Canadian night named after a US town (U54 critic, round 2).** Toronto to Montreal cuts its night "near Massena", New York, across the St. Lawrence, because the day-end names come from `src/lib/plan/places-us.json` alone. A Canadian places list (GeoNames has one) would name it after a town on the road.
 
-- **"Past Toronto" 400 km out (U54 critic, rule 4).** On Toronto to Montreal every Along the way place reads "N km along, past Toronto", 292 to 401 km out, because no atlas town lies between: the anchor names the last atlas town passed however far back. A later component: name the nearest US place (the day-end names already come from places-us.json), or drop the anchor past some distance.
+- **"Past Toronto" 400 km out (U54 critic, rule 4).** Addressed in U56 J4b (2026-12-06): a stop no trip town is within 10 km of says the listed town (places-us.json, places-jp.json) it is in, if one is within 10 km; one more than 40 km past the last trip town says the listed town it is past, else only its distance. Canada has no listed towns, so Toronto to Montreal now reads "350 km along the road"; a Canadian list would name them.
+- **Japanese for the trip's own start and end** (U56 J4b critic round 2, note 4): "Tokyo to Kyoto" shows no Japanese, since the ends are the address search's names; an end that is an atlas town could carry `townNameJa`.
+- **Japan store tidy-up** (U56 J4b critic round 2, notes 1 and 2; John's call, it changes the store): Fushimi Inari three times along one day (one row's Japanese means "guide map of the grounds", a signboard); roadside stations named four ways and two kinded "well-known place"; rows with no English (道の駅草津). The Japan `kindFromTags` and a duplicate rule are where to start.
+- **Two line breaks** (U56 J4b critic round 2, note 5): a day heading breaks between "1 h" and "8 min"; Japanese names break inside a word (土山 split).
+- **"44 min" set whole in mono on /today** (U56 J4b critic note, rule 2): page.ssr.test.tsx pins `<span class="num">3 h 45 min</span>` from U2; the sheet uses `Figures` (digits in mono, units in sans, U3). One rule for both, John's or a critic's call.
+- **"1 city within 4 hours" on /today** (U56 J4b critic note): it counts atlas towns with write-ups, and from Tokyo reads as if only Yokohama were in reach. Say what it counts.
 
 
 - A map-first today screen. Left for the operator in round 1; never scoped.

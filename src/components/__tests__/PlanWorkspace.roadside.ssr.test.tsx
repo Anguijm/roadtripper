@@ -632,6 +632,19 @@ describe("miles in the US, km abroad (John, 2026-11-15)", () => {
     expect(words(renderToString(<RoadsideCard stop={stop} />))).toContain("131 miles along the road");
   });
 
+  // U56 J4b critic, rule 1: a stop 220 km on read "past Yokohama". The test
+  // road is Google's sample polyline; 39.6, -120.575 is half way along its
+  // first leg, 126 km from the start, with no town of the trip near.
+  it("names a far stop by the listed town it is in, or by its distance alone, never a town far behind", () => {
+    const mid = { lat: 39.6, lng: -120.575 };
+    const far: RoadsideMarker = { id: "osm:node:900", name: "Far Stop", ...mid, kind: "attraction", p: 0.9, about: null, url: null, alongKm: 126 };
+    const listed = render({ roadsideStops: [far], roadPlaces: [{ name: "Odawara, Kanagawa (小田原市)", ...mid }], distanceUnit: "km" });
+    expect(listed).toContain('126 km along, in Odawara, Kanagawa (<span lang="ja">小田原市</span>)');
+    const alone = render({ roadsideStops: [far], distanceUnit: "km" });
+    expect(alone).toContain("126 km along the road");
+    expect(alone).not.toContain("past Amarillo");
+  });
+
   it("gives the day's Along the way list in the trip's unit", () => {
     const miles = words(render({ roadsideStops: stops }));
     const km = words(render({ roadsideStops: stops, distanceUnit: "km" }));
