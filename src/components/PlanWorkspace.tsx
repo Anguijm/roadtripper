@@ -2083,6 +2083,21 @@ export default function PlanWorkspace({
                           {showAll ? "Show the ten strongest" : `Show all ${dayRoadside.length}`}
                         </button>
                       )}
+                      {/* The stops are OpenStreetMap's (ODbL, which asks for
+                          credit), as the town names below credit theirs
+                          (John's choice 2026-12-06: one line under each
+                          day's list). Shown with the list, not when closed.
+                          "Places", the list's own word, keeps the link on one
+                          line at 390 px; 16 px above it keeps it clear of a
+                          thumb aimed at "Show all" (critic, 2026-12-06). */}
+                      {alongOpen && (
+                        <p data-stops-credit className="text-base text-[#8b949e] px-2 pt-4">
+                          Places from{" "}
+                          <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
+                            OpenStreetMap contributors
+                          </a>
+                        </p>
+                      )}
                     </section>
                   )}
                   {/* The moods hid every place on this day's road (U50): said,

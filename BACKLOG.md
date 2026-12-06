@@ -11,7 +11,8 @@ Last refreshed: **2026-11-10**. Last change: the car's destination-aware list (#
 ## Next (scoped, not started)
 
 - **Drop the tags of removed stops in the store build** (found 2026-12-06, the Japan publish): `roadside_tag` keeps 4,014 rows of 223 Japan stops a later rebuild removed. Harmless (the app reads tags only by the ids of stops it holds), but `removeUnseen` in store-write.ts should delete a stop's tags with it.
-- **OpenStreetMap credit for roadside stops** (found 2026-12-06, U56 J2): the roadside store has come from OpenStreetMap (ODbL, which asks for attribution) since #75, and no screen credits it; only the day-end names credit GeoNames, and from J2 OpenStreetMap in Japan. John's call on wording and place.
+- **OpenStreetMap credit for roadside stops**: done 2026-12-06 (John's choice, one line under each day's Along the way list, "Places from OpenStreetMap contributors").
+- **Credit-line critic's older notes** (2026-12-06): the sheet's title ("Yokohama fits today") does not follow the day being read; "Save trip" is grey and reads as disabled; "Towns that fit today" is set like small print and does not line up with the list.
 
 - **Read the car's town requests** (`[town-request]` in Cloud Logging, roadtripper-planner, 30 days) and add the real towns with the one-town recipe (`docs/atlas-gaps.md`). The first entry, "Deploy Check, Nowhere" (2026-11-10 23:55 JST), is the live check; skip it.
 - **More plain-word lines.** U51 rewrote five; the U51 critic suggested Fonner Park's racing season and a Stuhr line that opens on Railroad Town, both needing facts beyond the Wikipedia lead. Studio 10 in Grand Island has no line at all and no source yet.
