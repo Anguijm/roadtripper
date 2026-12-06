@@ -55,7 +55,8 @@ export default function CityAutocomplete({
 
     const ac = new places.Autocomplete(inputRef.current, {
       types: ["(cities)"],
-      componentRestrictions: { country: "us" },
+      // The US and Japan (U56, John 2026-12-05). The widget takes up to five.
+      componentRestrictions: { country: ["us", "jp"] },
       fields: ["place_id", "name", "formatted_address", "geometry.location"],
     });
     setAutocomplete(ac);

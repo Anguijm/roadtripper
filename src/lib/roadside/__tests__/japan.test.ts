@@ -107,6 +107,12 @@ describe("names in English with the Japanese beside them", () => {
     expect(hasJapanese("Montréal")).toBe(false);
   });
 
+  it("refuses a stop in Japan with no Japanese name at all, and keeps one outside Japan (US control)", () => {
+    const at = (lat: number, lon: number): OsmElement => ({ type: "node", id: 3, lat, lon, tags: { name: "Lookout point", tourism: "viewpoint" } });
+    expect(fromOsmElement(at(35.36, 138.73))).toBeNull();
+    expect(fromOsmElement(at(36.1, -112.1))).toMatchObject({ name: "Lookout point", kind: "viewpoint" });
+  });
+
   it("carries both names into the stop record", () => {
     const el: OsmElement = {
       type: "way", id: 7, center: { lat: 35.1, lon: 138.8 },

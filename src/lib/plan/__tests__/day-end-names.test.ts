@@ -1,4 +1,4 @@
-import { primaryTownId } from "../days";
+import { primaryTownId, nearDayEnd } from "../days";
 import { nightMarks } from "../days";
 import { pastCutName, PAST_CUT_KM, PAST_CUT_MINUTES } from "../days";
 import { dayHeadingLine, tripShapeLine } from "../words";
@@ -144,6 +144,13 @@ describe("the one obvious Stop here (U31)", () => {
   it("only counts towns the list shows", () => {
     const day = tripDays({ ...base, towns })[0];
     expect(primaryTownId(day, new Set(["plainview", "brady"]), new Set())).toBe("brady");
+  });
+  it("is called closest to the day's end only within 100 km of it (U56 J4a critic)", () => {
+    const day = tripDays({ ...base, towns })[0]; // cut at 284 km
+    expect(nearDayEnd(day, "snyder")).toBe(true); // 6 km short
+    expect(nearDayEnd(day, "brady")).toBe(false); // 161 km past: still U31's Stop here, not "closest"
+    expect(nearDayEnd(day, "plainview")).toBe(false); // 173 km short
+    expect(nearDayEnd(day, "nowhere")).toBe(false);
   });
   it("is nobody when the day ends at the destination", () => {
     const day = tripDays({ ...base, towns, budgetMinutesPerDay: 600 })[0];

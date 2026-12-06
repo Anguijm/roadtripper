@@ -38,8 +38,8 @@ import {
 import type { WaypointFetchResult, NeighborhoodLoadState, CityContext, LiteWaypoint } from "@/lib/routing/scoring";
 import { townOrder } from "@/lib/routing/scoring";
 import { formatDistance, formatDurationPlain } from "@/lib/routing/format";
-import { ROADSIDE_KIND_WORDS, budgetWords, fitsTodayLine, dayHeadingLine, tripShapeLine, townsFitHeading, lastTownLine, detourNoteLine, primaryTownLine, overrunLine } from "@/lib/plan/words";
-import { buildRoad, alongRoadKm, nearestOnRoad, pointAlong, nightMarks, primaryTownId, tripDays as cutIntoDays, townsDay, dayBounds, boundsOf, uniqueByName } from "@/lib/plan/days";
+import { ROADSIDE_KIND_WORDS, budgetWords, fitsTodayLine, dayHeadingLine, tripShapeLine, townsFitHeading, lastTownLine, detourNoteLine, primaryTownLine, overrunLine, nameWithJapanese } from "@/lib/plan/words";
+import { buildRoad, alongRoadKm, nearestOnRoad, pointAlong, nightMarks, primaryTownId, tripDays as cutIntoDays, townsDay, dayBounds, boundsOf, uniqueByName, nearDayEnd } from "@/lib/plan/days";
 import { arrivalSentence, localTodayIso } from "@/lib/plan/deadline";
 import { recomputeSequence, nextRecompute, isCurrentRecompute } from "@/lib/plan/recompute-sequence";
 import {
@@ -357,7 +357,7 @@ export function RoadsideCard({
   return (
     <section
       data-roadside-card={stop.id}
-      aria-label={stop.name}
+      aria-label={nameWithJapanese(stop.name, stop.nameJa)}
       className="font-sans border border-[#e3b341] bg-[#161b22] px-3 pt-0 pb-3 space-y-2"
       onTouchStart={(e) => {
         touchStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -382,7 +382,15 @@ export function RoadsideCard({
           aria-expanded={true}
           className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left focus-visible:ring-1 focus-visible:ring-[#f0f6fc] focus-visible:outline-none"
         >
-          <span className="min-w-0 break-words">{stop.name}</span>
+          <span className="min-w-0 break-words">
+            {stop.name}
+            {/* English first, the Japanese beside it (U56, John's choice): on its own line, quieter, so a sign can be matched. */}
+            {stop.nameJa && (
+              <span lang="ja" data-name-ja className="block text-base text-[#8b949e]">
+                {stop.nameJa}
+              </span>
+            )}
+          </span>
           <span aria-hidden className="shrink-0 text-base text-[#8b949e]">▲</span>
         </button>
       </h3>
@@ -1997,7 +2005,15 @@ export default function PlanWorkspace({
                                     : "border-transparent hover:bg-[#161b22]",
                               ].join(" ")}
                             >
-                              <span className="block text-base leading-snug text-[#f0f6fc] break-words">{s.name}</span>
+                              <span className="block text-base leading-snug text-[#f0f6fc] break-words">
+                                {s.name}
+                                {s.nameJa && (
+                                  <span lang="ja" data-name-ja className="text-[#8b949e]">
+                                    {" "}
+                                    {s.nameJa}
+                                  </span>
+                                )}
+                              </span>
                               {/* The card's own sentence, town included: three
                                   stops at the end read "at Austin", not three
                                   copies of the route's length (round-3 critic).
@@ -2084,7 +2100,7 @@ export default function PlanWorkspace({
                   {lastTown && (
                     <p data-last-town className="text-base text-[#f0f6fc] px-2 pb-1">{lastTown}</p>
                   )}
-                  <RecommendationList {...townProps} fetchResult={sheetFetch} cityIds={townIds} detourNote={detourNote} primaryCityId={primaryTown} primaryNote={primaryTown ? primaryTownLine(n, budgetHours * 60) : null} drivesFrom={day.holdsTowns ? day.fromName : null} roadKm={townRoadKm} drawers moodFilter={townMoodFilter} />
+                  <RecommendationList {...townProps} fetchResult={sheetFetch} cityIds={townIds} detourNote={detourNote} primaryCityId={primaryTown} primaryNote={primaryTown && nearDayEnd(day, primaryTown) ? primaryTownLine(n, budgetHours * 60) : null} drivesFrom={day.holdsTowns ? day.fromName : null} roadKm={townRoadKm} drawers moodFilter={townMoodFilter} />
                   {endStop && (
                     <RecommendationList {...townProps} fetchResult={sheetFetch} cityIds={new Set([endStop.cityId])} keepEmpty drawers moodFilter={townMoodFilter} />
                   )}
@@ -2127,9 +2143,15 @@ export default function PlanWorkspace({
             <p data-places-credit className="text-base text-[#8b949e] px-2 pb-3">
               Town names from{" "}
               {roadPlaces.some((p) => inRegion("jp", p.lat, p.lng)) ? (
-                <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
-                  OpenStreetMap contributors
-                </a>
+                <>
+                  <a href="https://www.openstreetmap.org/copyright" className="underline" target="_blank" rel="noopener noreferrer">
+                    OpenStreetMap contributors
+                  </a>{" "}
+                  and{" "}
+                  <a href="https://www.geonames.org/" className="underline" target="_blank" rel="noopener noreferrer">
+                    GeoNames
+                  </a>
+                </>
               ) : (
                 <a href="https://www.geonames.org/" className="underline" target="_blank" rel="noopener noreferrer">
                   GeoNames

@@ -341,3 +341,13 @@ export function abroadLabel(townCountry: string | null | undefined, homeCountry:
   if (!town || !home || town.toLowerCase() === home.toLowerCase()) return null;
   return `in ${town}`;
 }
+
+/**
+ * A name with its Japanese beside it, "Ashitaka P.A. (愛鷹PA (下り))", where a
+ * place in Japan has both (U56, John's choice of 2026-12-05: English plus
+ * Japanese); the name alone everywhere else. For text that cannot style
+ * the two apart: a map pin's title, an aria-label.
+ */
+export function nameWithJapanese(name: string, nameJa: string | null | undefined): string {
+  return nameJa ? `${name} (${nameJa})` : name;
+}

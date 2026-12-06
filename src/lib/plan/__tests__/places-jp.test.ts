@@ -35,14 +35,17 @@ describe("Japanese towns name a day's end on a Japanese road (U56 J2)", () => {
   it("holds Japan's municipalities (Tokyo's special wards among them) with both names", () => {
     const rows = JP as unknown as Array<[string, string, number, number]>;
     expect(rows.length).toBeGreaterThan(1500);
-    expect(rows).toContainEqual(["Takayama", "高山市", 36.1396, 137.251]);
-    expect(rows).toContainEqual(["Hakone", "箱根町", 35.2324, 139.1069]);
+    expect(rows).toContainEqual(["Takayama, Gifu", "高山市", 36.1396, 137.251]);
+    expect(rows).toContainEqual(["Hakone, Kanagawa", "箱根町", 35.2324, 139.1069]);
+    // Two towns an English reader would confuse, told apart by prefecture (U56 J4a critic).
+    expect(rows.filter(([en]) => en.startsWith("Kawagoe, ")).map(([en]) => en).sort()).toEqual(["Kawagoe, Mie", "Kawagoe, Saitama"]);
+    expect(rows.filter(([en]) => en.includes(", ")).length).toBeGreaterThan(1650);
     expect(rows.every(([en, ja]) => /^[^぀-ヿ㐀-鿿]+$/.test(en) && /[぀-ヿ㐀-鿿]/.test(ja))).toBe(true);
   });
 
   it("names Takayama on a road through it, and no US town", () => {
     const found = placesForRoute(encode(road({ lat: 36.0, lng: 137.0 }, { lat: 36.1396, lng: 137.251 }, { lat: 36.3, lng: 137.5 })));
-    expect(found.map((p) => p.name)).toContain("Takayama");
+    expect(found.map((p) => p.name)).toContain("Takayama, Gifu");
     expect(found.every((p) => p.lng > 122 && p.lng < 154)).toBe(true);
   });
 

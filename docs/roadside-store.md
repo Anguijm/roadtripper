@@ -58,6 +58,18 @@ not in git. So the build fetches it:
    SHA-256 to `data/roadside.sqlite.sha256`, and uploads it as the asset
    `roadside.sqlite` of the GitHub release tagged `roadside-store`, replacing the old
    one. Then commit the checksum file. In that order: publish, then commit.
+
+   **Keep a rollback first.** The upload replaces the live file, so before it, rename the
+   live asset on the same release (`gh api -X PATCH
+   repos/Anguijm/roadtripper/releases/assets/<id> -f name=roadside-<what>-<date>.sqlite`;
+   `gh release view roadside-store --json assets` lists the ids). Its bytes stay on
+   GitHub and the build no longer sees it. To roll back: delete the new `roadside.sqlite`
+   asset, rename the kept one back to `roadside.sqlite`, and revert the checksum commit
+   in a PR; App Hosting rebuilds from that. The US-only store live until the Japan
+   publish (2026-12-06, sha256 `899ecaa3…`) is kept that way as
+   `roadside-us-2026-10-06.sqlite`. Between the upload and the checksum's merge, a build
+   of `main` would refuse the new file and deploy without stops, so merge the checksum
+   straight after.
 2. `bun run build` runs `scripts/fetch-roadside-store.mjs` first: if `data/roadside.sqlite`
    is present and matches the checksum in git it does nothing; else it downloads the
    asset and keeps it only if the checksum matches. Anything that goes wrong leaves no

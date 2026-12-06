@@ -6,10 +6,11 @@ Last refreshed: **2026-11-10**. Last change: the car's destination-aware list (#
 
 ## Now (this week)
 
-- **U56, Roadtripper in Japan** (John, 2026-12-05; spec `gauntlet/specs/U56-japan.md`). His choices: central Honshu towns first, names in English plus Japanese, tolls later. Phase 1 on the five towns Japan has: J1 the Japan roadside store (ops check-in for the 2.59 GB extract), J2 Japanese day-end names, J3 drive times in Japan with a pace per country, J4 search and names on screen. Phase 2: J5, about 30 central Honshu towns.
+- **U56, Roadtripper in Japan** (John, 2026-12-05; spec `gauntlet/specs/U56-japan.md`). His choices: central Honshu towns first, names in English plus Japanese, tolls later. Phase 1 on the five towns Japan has: J1 the Japan roadside store (ops check-in for the 2.59 GB extract), J2 Japanese day-end names, J3 drive times in Japan with a pace per country, J4 search and names on screen. Phase 2: J5, about 30 central Honshu towns. **Status 2026-12-06:** J1 to J4a live (#187 to #191, the store published on John's tap); J4b and J5 next.
 
 ## Next (scoped, not started)
 
+- **Drop the tags of removed stops in the store build** (found 2026-12-06, the Japan publish): `roadside_tag` keeps 4,014 rows of 223 Japan stops a later rebuild removed. Harmless (the app reads tags only by the ids of stops it holds), but `removeUnseen` in store-write.ts should delete a stop's tags with it.
 - **OpenStreetMap credit for roadside stops** (found 2026-12-06, U56 J2): the roadside store has come from OpenStreetMap (ODbL, which asks for attribution) since #75, and no screen credits it; only the day-end names credit GeoNames, and from J2 OpenStreetMap in Japan. John's call on wording and place.
 
 - **Read the car's town requests** (`[town-request]` in Cloud Logging, roadtripper-planner, 30 days) and add the real towns with the one-town recipe (`docs/atlas-gaps.md`). The first entry, "Deploy Check, Nowhere" (2026-11-10 23:55 JST), is the live check; skip it.

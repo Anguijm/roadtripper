@@ -65,3 +65,5 @@ data/roadside.sqlite-wal
 
 # Jev spend ledger for the roadside scorer (U56); local, never committed
 data/jev/
+# GeoNames dumps for the place lists (scripts/build-places*.mjs); local, rebuilt from the steps in those scripts
+data/geonames-dl/

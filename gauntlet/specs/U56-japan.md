@@ -38,6 +38,8 @@ Japanese beside them.
 
 ## Deliverables, in order, each its own PR
 
+**Status (2026-12-06):** J1 #187, J2 #189, J3 #190 merged; J4a #191 merged with the Japan store published (John's tap "Publish now"). J4 was split: J4a is the search and the stops' Japanese names; J4b, the towns' Japanese names (`vernacularName`) and Japanese beside day-end names, is next. J5 waits on John and ops (paid).
+
 **Phase 1: Japan works on the five towns it has (no research spend).**
 
 1. **J1, the Japan roadside store.** The Japan extract through

@@ -377,6 +377,16 @@ describe("roadside stops on the plan page (step 22, first-class in U1)", () => {
     expect(html).toMatch(/data-roadside-stop="osm:way:1"><button[^>]*aria-expanded="true"/);
   });
 
+  it("titles a Japanese stop in English with the Japanese beneath it, and a US stop as before (U56)", () => {
+    const jp: RoadsideMarker = { id: "osm:way:7", name: "Ashitaka P.A.", nameJa: "愛鷹PA (下り)", lat: 35.15, lng: 138.7, kind: "service_area", p: 0.6, about: null, url: null, alongKm: 12 };
+    const html = renderToString(<RoadsideCard stop={jp} unit="km" />).replace(/<!-- -->/g, "");
+    expect(html).toMatch(/aria-label="Ashitaka P.A. \(愛鷹PA \(下り\)\)"/);
+    expect(html).toMatch(/Ashitaka P\.A\.<span lang="ja" data-name-ja[^>]*>愛鷹PA \(下り\)<\/span>/);
+    const us = renderToString(<RoadsideCard stop={stops[1]} />);
+    expect(us).not.toContain("data-name-ja");
+    expect(us).toContain('aria-label="Helium Monument"');
+  });
+
   it("says what the map has a stop down as when the store has no line: not a placeholder, not the kind as a sentence", () => {
     // The store's `about` is already the encyclopedia's, else the map's
     // own (survivors.ts), so a null is a place the map has only a kind

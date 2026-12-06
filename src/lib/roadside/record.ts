@@ -344,6 +344,11 @@ export function fromOsmElement(el: OsmElement): RoadsideStop | null {
   const inJapan = inRegion("jp", lat, lng);
   const { name, nameJa } = namesFromTags(tags, inJapan);
   if (!name) return null;
+  // In Japan a stop needs a Japanese name, its own or name:ja: a driver
+  // matches it to a sign. 223 of 13,540 that passed had none, and read as
+  // descriptions ("Lookout point", "Bridge with river and cherry blossom
+  // view") that no sign carries (U56 J4a critic, round 1).
+  if (inJapan && !hasJapanese(name) && !nameJa) return null;
   const kind = kindFromTags(tags, inJapan);
   if (!kind) return null;
   const parsed = RoadsideStopSchema.safeParse({

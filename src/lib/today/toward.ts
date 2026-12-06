@@ -93,6 +93,8 @@ interface RowBase {
   /** Unique across types: an atlas city id, or an OSM id ("osm:node:..."), which atlas ids never resemble. */
   id: string;
   name: string;
+  /** The Japanese beside `name` for a place in Japan with a Latin name (U56); null elsewhere. */
+  nameJa: string | null;
   lat: number;
   lng: number;
   /** From here, whole minutes: the drive graph for a town (an estimate between towns), an estimate for a stop. */
@@ -129,7 +131,12 @@ export type TowardApiResponse =
   | { version: 1; status: "arrived"; generatedAt: string; here: Here; hours: number | null; moods: MoodId[]; destination: TowardDestination }
   | { version: 1; status: "no-city"; generatedAt: string }
   | { version: 1; status: "no-graph"; generatedAt: string; here: Here }
-  | { version: 1; status: "unknown-destination"; message: string }
+  /**
+   * `reason` (U56, the car's ask of 2026-12-06): "unknown-id", no atlas town
+   * has that id; "across-sea", the destination is in another road region,
+   * so no road reaches it. Lets the car skip a retry by point.
+   */
+  | { version: 1; status: "unknown-destination"; reason: "unknown-id" | "across-sea"; message: string }
   | { version: 1; status: "bad-request"; message: string }
   | { version: 1; status: "rate-limited"; retryAfterSeconds: number }
   | { version: 1; status: "error"; message: string };
@@ -193,7 +200,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
   let destAt: LatLng;
   if (to.kind === "city") {
     destCity = all.find((c) => c.id === to.id) ?? null;
-    if (!destCity) return { version: 1, status: "unknown-destination", message: `no atlas town with id "${to.id}"; the ids are in /api/today/towns` };
+    if (!destCity) return { version: 1, status: "unknown-destination", reason: "unknown-id", message: `no atlas town with id "${to.id}"; the ids are in /api/today/towns` };
     destAt = { lat: destCity.lat, lng: destCity.lng };
   } else {
     destCity = townAt(to.at, cities);
@@ -204,7 +211,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
   // in the answer the car already handles, rather than estimate a drive
   // over the ocean.
   if (crossesSea(origin, destAt)) {
-    return { version: 1, status: "unknown-destination", message: `no road from here reaches ${destCity?.name.trim() ?? "that point"}: it is across the sea` };
+    return { version: 1, status: "unknown-destination", reason: "across-sea", message: `no road from here reaches ${destCity?.name.trim() ?? "that point"}: it is across the sea` };
   }
 
   // Between towns as /api/today (2026-11-14). There, here's town is only the
@@ -261,6 +268,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
     type: "town",
     id: r.city.id,
     name: r.city.name,
+    nameJa: null, // a town's Japanese comes with the atlas re-export (U56 J4b)
     lat: r.city.lat,
     lng: r.city.lng,
     reachMinutes: Math.round(r.oneWayDriveMinutes),
@@ -285,6 +293,7 @@ export async function towardAnswer(origin: LatLng, to: TowardTarget, hours: numb
       type: "stop",
       id: s.id,
       name: s.name,
+      nameJa: s.nameJa ?? null,
       lat: s.lat,
       lng: s.lng,
       reachMinutes: estimateMinutes(s.alongKm, pace),

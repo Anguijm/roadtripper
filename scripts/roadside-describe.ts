@@ -20,6 +20,13 @@ const args = new Map(process.argv.slice(2).filter((a) => a.startsWith("--")).map
 const dbPath = args.get("db") ?? "data/roadside.sqlite";
 const limit = args.has("limit") ? Number(args.get("limit")) : Infinity;
 /**
+ * `--min-p=0.45` (U56): only stops already scored at or above this, the ones
+ * the map can show. Japan was scored before it was described (the reverse of
+ * the US), so describing only its survivors is 13,540 stops, not 80,000.
+ */
+const minP = args.has("min-p") ? Number(args.get("min-p")) : null;
+if (minP !== null && !(minP >= 0 && minP <= 1)) throw new Error("--min-p must be between 0 and 1");
+/**
  * Rows per chunk. The client batches Wikidata 50 ids a request and Wikipedia
  * 20 titles a request, so a chunk of 2,000 is about 40 plus up to 100
  * requests, a minute or so at the client's 250 ms pace: long enough that the
@@ -37,8 +44,9 @@ type Row = { id: string; name: string; lat: number; lng: number; kind: RoadsideS
 const next = db.prepare(`
   SELECT id, name, lat, lng, kind, detail, wikidata, wikipedia FROM roadside_stop
   WHERE described_at IS NULL AND (wikidata IS NOT NULL OR wikipedia IS NOT NULL)
+    AND (@minP IS NULL OR p >= @minP)
   ORDER BY CASE kind WHEN 'notable' THEN 1 ELSE 0 END, id
-  LIMIT ?`);
+  LIMIT @limit`);
 // The ORDER BY above: every tagged kind first (attractions, museums, the
 // historic whitelist...), the Wikidata-only "notable" places last. The
 // scorer's first tranche is the tagged kinds, so it can start the moment
@@ -47,12 +55,12 @@ const next = db.prepare(`
 // line are the ones the model would have scored lowest anyway.
 const write = db.prepare(`UPDATE roadside_stop SET short = @short, extract = @extract, url = @url, described_at = @at WHERE id = @id`);
 const writeMany = db.transaction((rows: Array<Record<string, unknown>>) => { for (const r of rows) write.run(r); });
-const remaining = () => (db.prepare("SELECT COUNT(*) AS n FROM roadside_stop WHERE described_at IS NULL AND (wikidata IS NOT NULL OR wikipedia IS NOT NULL)").get() as { n: number }).n;
+const remaining = () => (db.prepare("SELECT COUNT(*) AS n FROM roadside_stop WHERE described_at IS NULL AND (wikidata IS NOT NULL OR wikipedia IS NOT NULL) AND (@minP IS NULL OR p >= @minP)").get({ minP }) as { n: number }).n;
 
 let done = 0;
 console.log(`${remaining().toLocaleString()} stops to describe`);
 while (done < limit) {
-  const rows = next.all(Math.min(CHUNK, limit - done)) as Row[];
+  const rows = next.all({ minP, limit: Math.min(CHUNK, limit - done) }) as Row[];
   if (rows.length === 0) break;
   const stops: RoadsideStop[] = rows.map((r) => ({ ...r, nameJa: null, source: "osm", reason: null }));
   const t0 = Date.now();
