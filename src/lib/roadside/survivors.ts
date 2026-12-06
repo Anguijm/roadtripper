@@ -54,7 +54,12 @@ export const RoadsideSurvivorSchema = z.object({
   // Refused here, at the boundary, so `survivorsAlongRoute` skips the row
   // as it skips any other the schema will not take (U15).
   name: z.string().min(1).refine(hasRealName, "not a name"),
-  /** The Japanese beside a Latin `name`, for a stop in Japan (U56); null or absent everywhere else, as in a file written before U56. */
+  /**
+   * The Japanese beside a Latin `name`, for a stop in Japan (U56); null or absent everywhere else, as in a file written before U56.
+   * The 200 is the store's own bound on every text it keeps (MAX_TEXT in record.ts, which clips `name:ja` there), not a
+   * layout limit: the longest in the 2026-12-05 store is 56 characters. Lowered below what the store writes, a stop with a
+   * longer Japanese name would fail this parse and drop off the map whole, so move the two together.
+   */
   nameJa: z.string().min(1).max(200).nullable().optional(),
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
