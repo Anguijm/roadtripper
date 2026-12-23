@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   // (round-1 critic, rule 6: the map's controls never sit on the sheet).
   // Production never has it; nothing else about dev changes.
   devIndicators: false,
+  // The build type-checks the app only. Next 16.4 started checking test files
+  // too, and one test imports this file, which Firebase App Hosting rewrites
+  // during its build (no default export), so the deploy failed. Tests are
+  // still type-checked by `npm run type-check` in CI.
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   // better-sqlite3 is a native addon. Next must not try to bundle it, and the
   // atlas file it opens has to survive output tracing into the deployed image.
   serverExternalPackages: ["better-sqlite3"],

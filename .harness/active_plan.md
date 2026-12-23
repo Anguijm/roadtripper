@@ -4,9 +4,14 @@
 
 # Active plan — roadtripper
 
-Branch: fix/security-deps-2026-12-24
+Branch: fix/build-tsconfig-2026-12-24
 
 ## Ship rule
+
+Follow-up to #200, whose App Hosting build failed: Next 16.4 type-checks test
+files, and one test imports next.config, which the host rewrites. The build now
+uses tsconfig.build.json (no tests). Proof: a local copy of the host's config
+rewrite fails before this change and passes after it.
 
 Security upgrade of packages only (John's tap, 2026-12-24): Next.js 16.2.2 to
 16.4.5, sharp 0.34.5 to 0.35.6, and the other production packages with known
