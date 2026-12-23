@@ -4,14 +4,22 @@
 
 # Active plan — roadtripper
 
-Branch: docs/u56-paused
+Branch: fix/security-deps-2026-12-24
 
 ## Ship rule
 
-Records only: SESSION_HANDOFF says Japan is paused by John's choice
-(2026-12-06), and what waits for him: J5, a third naming pass, the store
-data cleanup. No code.
+Security upgrade of packages only (John's tap, 2026-12-24): Next.js 16.2.2 to
+16.4.5, sharp 0.34.5 to 0.35.6, and the other production packages with known
+flaws rated 7.0 or higher. No application code changes, so there is no
+mutation proof to run. Ships when lint, type-check, the 1050 tests and the
+production build match the results from before the upgrade, and the live site
+loads in a real browser afterward.
 
-Cost: none.
+Undo: revert the merge commit; App Hosting then deploys the old versions.
 
-Weakest part: none of substance; docs only.
+Cost: none. The council job is skipped by the PR title.
+
+Weakest part: no test calls a server action, so a change in how Next.js 16.4
+handles one would only show on the live site. eslint-plugin-react-hooks is held
+at 7.0.1 because 7.1.1 reports 26 new errors in existing code. Two development-only
+uuid findings (7.5) remain.
